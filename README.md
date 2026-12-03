@@ -8,7 +8,10 @@ los indicadores calculados.
 
 Las reglas del producto (principios, roles, formatos, semáforo contra meta) están en
 [CLAUDE.md](CLAUDE.md). Los hallazgos de la auditoría técnica y su estado, en
-[docs/auditoria](docs/auditoria/).
+[docs/auditoria](docs/auditoria/). Para publicar la aplicación (Vercel, Supabase, clave de
+Anthropic, usuarios): [docs/despliegue.md](docs/despliegue.md). Lo que se envía al analista y a
+los contadores (instructivo y plantillas de los archivos mensuales):
+[docs/paquete-analista](docs/paquete-analista/).
 
 ## Stack
 
@@ -69,6 +72,13 @@ pnpm anonimizar "tests/fixtures/INFORMES MULTI.xlsx" tests/fixtures/anonimizados
 
 El script conserva la estructura, reemplaza NIT y nombres de terceros y escala los montos con un
 factor aleatorio que no se guarda.
+
+Para regenerar las plantillas vacías de `docs/paquete-analista/plantillas/` (la prueba
+`tests/plantillas.test.ts` comprueba que sigan siendo compatibles con los parsers):
+
+```powershell
+pnpm plantillas
+```
 
 ## Estructura
 

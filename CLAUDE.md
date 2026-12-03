@@ -189,6 +189,7 @@ pnpm test:reales         parsers con los archivos reales de tests/fixtures (no v
 pnpm test:integracion    pruebas contra la base real (service_role y gerente demo; requiere .env.local)
 pnpm verificar           lint + typecheck + test (lo que corre CI)
 pnpm anonimizar <in> <out>   crea un fixture anonimizado
+pnpm plantillas          regenera las plantillas vacías de docs/paquete-analista (tests/plantillas.test.ts las valida)
 pnpm lint
 supabase db push         aplicar migraciones
 supabase gen types typescript --linked > lib/supabase/tipos.ts

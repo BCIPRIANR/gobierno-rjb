@@ -12,7 +12,8 @@
     "test:reales": "vitest run --config vitest.reales.mts",
     "test:integracion": "vitest run --config vitest.integracion.mts",
     "verificar": "pnpm lint && pnpm typecheck && pnpm test",
-    "anonimizar": "node scripts/anonimizar-fixture.mjs"
+    "anonimizar": "node scripts/anonimizar-fixture.mjs",
+    "plantillas": "node scripts/crear-plantillas.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.135.0",
