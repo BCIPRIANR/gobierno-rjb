@@ -15,6 +15,7 @@ export type AccionAuditoria =
   | "generar_informe"
   | "editar_informe"
   | "aprobar_informe"
+  | "carpeta_analisis"
   | "fallo_sistema";
 
 type RegistroAuditoria = {
