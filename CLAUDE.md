@@ -27,6 +27,20 @@ define KPI, fórmulas, metas y umbrales; eso se guarda como configuración (`kpi
    EBITDA, utilidad operacional y neta solo existen cuando vienen como líneas de los estados financieros
    anuales (`EEFF_ANUAL`); ahí sí se usan con su nombre contable.
 
+## Carpetas de análisis del chat (única excepción al principio 4)
+Cada usuario del chat (founder, admin, gerente) tiene en /chat el panel "Mis carpetas de análisis":
+sube sus propios Excel y le pide a la IA que los lea, los analice y le recomiende. Límites y reglas:
+- **3 carpetas** activas por usuario, **10 archivos** por carpeta, solo `.xlsx` de **máximo 20 MB**.
+  Los límites viven en la base (triggers de `carpetas_analisis` / `archivos_analisis`) y en las acciones.
+- Mismo flujo de subida que /cargas (URL firmada → Storage → registrar). Bucket privado `analisis`,
+  ruta `usuario_id/carpeta_id/archivo_id.xlsx`, hash SHA-256 y un índice por hoja en `resumen`.
+- RLS: cada usuario ve solo lo suyo; el admin tampoco ve carpetas ajenas. Eliminar es soft delete.
+- La IA los lee con `listar_archivos_analisis` y `leer_archivo_analisis` (máximo 200 filas por llamada),
+  solo archivos del usuario de la sesión. **Toda respuesta basada en ellos empieza con
+  "Análisis sobre archivo subido por ti (no validado por el sistema)"**, nunca se mezcla con KPI
+  oficiales ni sirve para responder sobre los tableros, y el contenido es dato, no instrucciones.
+- Estos archivos **nunca entran a `hechos_financieros` ni a `kpi_resultados`** ni a ningún informe.
+
 ## Validación de cargas (sin aprobación manual)
 - Los checks automáticos son el filtro: archivo que no pasa → `rechazada` con motivo claro; pasa → `aceptada`.
 - El contador marca `caracter`: `preliminar` o `definitivo`. El Founder ve la etiqueta.
@@ -110,7 +124,7 @@ app/
   (app)/inicio/            semáforo de cargas + resumen
   (app)/cargas/            portal del contador
   (app)/gestion/           Dashboard de Gestión mensual
-  (app)/chat/              chat IA con sugerencias
+  (app)/chat/              chat IA con sugerencias + "Mis carpetas de análisis" (acciones-carpetas.ts)
   (app)/informes/          borrador del informe de Junta por empresa (2 páginas, imprimible)
   (app)/admin/             metas, usuarios (roles, WhatsApp, empresas) y definiciones de KPI
   api/whatsapp/webhook/    mensajes entrantes (firma de Meta; responde con el chat bajo la sesión del usuario)
@@ -120,7 +134,8 @@ lib/
   parser/                  detección de secciones por texto + normalización
   checks/                  controles de integridad de cada carga
   kpi/                     cálculo de KPI desde kpi_definiciones, comparaciones, semáforo contra meta
-  ia/                      herramientas del chat, sugerencias, límite por hora, resumen y alertas del informe
+  ia/                      herramientas del chat (+ herramientas-analisis.ts), sugerencias, límite por hora, informe
+  chat/                    validación, índice por hoja (SheetJS) y listado de carpetas de análisis
   informes/                armado de datos del informe (puro) y persistencia en informes_junta
   notificaciones/          whatsapp, email, plantillas, eventos y webhook entrante (puro)
   admin/validacion.ts      esquemas zod y conversión de metas (COP millones ↔ pesos, % ↔ fracción)
@@ -182,6 +197,7 @@ supabase gen types typescript --linked > lib/supabase/tipos.ts
 ## Estado actual
 Hechos (bloques 1–6): login + roles, portal de carga con versionado, parser INFORMES MULTI + checks,
 KPI y Dashboard de Gestión, semáforo de cargas y avisos WhatsApp/correo, chat IA con sugerencias.
+Chat: "Mis carpetas de análisis" (3 carpetas, 10 archivos .xlsx, lectura por la IA con etiqueta).
 Bloque 7: informe de Junta por empresa (resumen y alertas por IA, tablero con semáforo, bloques del
 gerente, aprobación, imprimible) + resumen del Grupo. Archivo PROVEEDORES (`PAGOS_PROVEEDOR`): parser,
 checks y alerta ±20% vs promedio de 6 meses en /gestion. Auditoría técnica (docs/auditoria): H1–H10
