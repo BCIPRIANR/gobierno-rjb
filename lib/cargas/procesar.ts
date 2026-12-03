@@ -12,6 +12,7 @@ import { avisarResultadoCarga } from "@/lib/notificaciones/eventos";
 import { generarInformeJunta } from "@/lib/informes/generar";
 import { calcularSha256 } from "./hash";
 import { esFirmaXlsx, LIMITE_BYTES, MINUTOS_ATASCADA, tieneRevision } from "./validacion";
+import { log, mensajeDe, registrarFallo } from "@/lib/log";
 
 type Admin = SupabaseClient<Database>;
 
@@ -67,7 +68,7 @@ export async function procesarCarga(admin: Admin, carga: CargaAProcesar, conteni
     p_tipo_tercero: prep.tipoTercero,
   });
   if (error) {
-    console.error("[cargas] fallo al aceptar la carga", error.code, error.message);
+    log.error("cargas.aceptar", { paso: "cargas.aceptar", carga_id: carga.id, empresa_id: carga.empresa_id, codigo: error.code, mensaje: error.message });
     return { estado: "error", mensaje: "No se pudieron guardar los datos del archivo. Intenta de nuevo en un momento." };
   }
 
@@ -75,13 +76,16 @@ export async function procesarCarga(admin: Admin, carga: CargaAProcesar, conteni
   let kpi: Awaited<ReturnType<typeof calcularYGuardarKpis>> = { ok: true, resultados: 0, nd: 0 };
   if (carga.tipo_archivo === "INFORME_MENSUAL") {
     kpi = await calcularYGuardarKpis(admin, { id: carga.id, empresa_id: carga.empresa_id });
+    if (!kpi.ok) {
+      await registrarFallo("cargas.kpi", { paso: "cargas.kpi", carga_id: carga.id, empresa_id: carga.empresa_id, periodo: carga.periodo, mensaje: kpi.mensaje });
+    }
   }
   await avisarResultadoCarga(admin, carga.id);
   if (carga.tipo_archivo === "INFORME_MENSUAL" && kpi.ok) {
     try {
       await generarInformeJunta(admin, { empresaId: carga.empresa_id, periodo: carga.periodo, generadoPor: null, avisar: true });
     } catch (e) {
-      console.error("[informes] no se pudo generar el borrador", e instanceof Error ? e.message : e);
+      await registrarFallo("cargas.informe", { paso: "cargas.informe", carga_id: carga.id, empresa_id: carga.empresa_id, periodo: carga.periodo, mensaje: mensajeDe(e) });
     }
   }
 
@@ -167,7 +171,7 @@ async function rechazar(admin: Admin, cargaId: string, motivo: string, checks: R
     .from("cargas")
     .update({ estado: "rechazada", motivo_rechazo: motivo, resultado_checks: checks, vigente: false })
     .eq("id", cargaId);
-  if (error) console.error("[cargas] fallo al marcar rechazada", error.code);
+  if (error) log.error("cargas.rechazar", { paso: "cargas.rechazar", carga_id: cargaId, codigo: error.code });
 }
 
 /**

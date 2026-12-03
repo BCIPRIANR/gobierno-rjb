@@ -2,9 +2,9 @@ import "server-only";
 
 import { redirect } from "next/navigation";
 import { crearClienteServidor } from "./supabase/server";
-import type { Database } from "./supabase/tipos";
+import { NOMBRE_ROL, type Rol } from "./roles";
 
-export type Rol = Database["public"]["Enums"]["rol_usuario"];
+export { NOMBRE_ROL, type Rol };
 
 /** Lo mínimo que la interfaz necesita saber del usuario. Nada sensible. */
 export type UsuarioActual = {
@@ -12,13 +12,6 @@ export type UsuarioActual = {
   nombre: string;
   email: string;
   rol: Rol;
-};
-
-export const NOMBRE_ROL: Record<Rol, string> = {
-  founder: "Founder",
-  admin: "Administrador",
-  gerente: "Gerente",
-  contador: "Contador",
 };
 
 /**

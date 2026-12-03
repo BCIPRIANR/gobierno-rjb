@@ -9,6 +9,7 @@ import { notificar, type Destinatario } from "@/lib/notificaciones/enviar";
 import { armarDatosInforme, type DatosInforme, type DefinicionInforme } from "./armar";
 import type { UnidadKpi } from "@/lib/formato";
 import type { Sentido } from "@/lib/kpi/semaforo";
+import { log } from "@/lib/log";
 
 type Admin = SupabaseClient<Database>;
 
@@ -128,7 +129,7 @@ export async function generarInformeJunta(
     ? await admin.from("informes_junta").update(fila).eq("id", existente.id).select("id").single()
     : await admin.from("informes_junta").insert(fila).select("id").single();
   if (error || !guardado) {
-    console.error("[informes] no se pudo guardar", error?.code);
+    log.error("informes.guardar", { paso: "informes.guardar", empresa_id: p.empresaId, periodo: p.periodo, codigo: error?.code ?? null });
     return { ok: false, mensaje: "No se pudo guardar el borrador del informe." };
   }
 

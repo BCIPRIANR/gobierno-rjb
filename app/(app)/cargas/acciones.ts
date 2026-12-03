@@ -10,6 +10,7 @@ import { calcularSha256 } from "@/lib/cargas/hash";
 import { descargarArchivo, procesarCarga, procesarCargaPorId, type ResultadoProceso } from "@/lib/cargas/procesar";
 import { esquemaPreparacion, esquemaRegistro, MINUTOS_ATASCADA, rutaStorage, tieneRevision, validarArchivoXlsx } from "@/lib/cargas/validacion";
 import { NOMBRE_MES } from "@/lib/parser/texto";
+import { log } from "@/lib/log";
 
 export type EstadoSubida = {
   /** `exito`: aceptada o recibida · `rechazo`: el archivo no pasó los checks · `error`: fallo de validación o del sistema */
@@ -71,7 +72,7 @@ export async function prepararCarga(datos: unknown): Promise<Preparacion> {
   const ruta = rutaStorage(empresa_id, periodo, id);
   const { data: firma, error } = await admin.storage.from("cargas").createSignedUploadUrl(ruta);
   if (error || !firma) {
-    console.error("[cargas] no se pudo firmar la subida", error?.message);
+    log.error("cargas.firmar", { paso: "cargas.firmar", empresa_id, mensaje: error?.message ?? null });
     return { ok: false, error: "No se pudo preparar la subida. Intenta de nuevo en un momento." };
   }
   return { ok: true, id, ruta, token: firma.token };
@@ -112,7 +113,7 @@ export async function registrarCarga(datos: unknown): Promise<EstadoSubida> {
     p_usuario: auth.usuarioId,
   });
   if (errorRegistro || version === null) {
-    console.error("[cargas] fallo al registrar la carga", errorRegistro?.code);
+    log.error("cargas.registrar", { paso: "cargas.registrar", carga_id: id, empresa_id, codigo: errorRegistro?.code ?? null });
     await admin.storage.from("cargas").remove([ruta]);
     return falla("No se pudo registrar la carga. Intenta de nuevo en un momento.");
   }

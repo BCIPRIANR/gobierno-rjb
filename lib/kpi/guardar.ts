@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/tipos";
 import type { Seccion } from "@/lib/parser/tipos";
 import { calcularKpis, type DefinicionKpi, type HechoAgregable } from "./calcular";
+import { log } from "@/lib/log";
 
 type Admin = SupabaseClient<Database>;
 
@@ -29,7 +30,7 @@ export async function calcularYGuardarKpis(
       .order("id")
       .range(desde, desde + PAGINA - 1);
     if (error) {
-      console.error("[kpi] fallo al leer hechos", error.code);
+      log.error("kpi.leer_hechos", { paso: "kpi.leer_hechos", carga_id: carga.id, empresa_id: carga.empresa_id, codigo: error.code });
       return { ok: false, mensaje: "No se pudieron leer los datos de la carga para calcular los KPI." };
     }
     for (const h of data) {
@@ -44,7 +45,7 @@ export async function calcularYGuardarKpis(
     .select("codigo, unidad, version, activo")
     .eq("activo", true);
   if (errorDefs || !defs) {
-    console.error("[kpi] fallo al leer definiciones", errorDefs?.code);
+    log.error("kpi.leer_definiciones", { paso: "kpi.leer_definiciones", carga_id: carga.id, codigo: errorDefs?.code ?? null });
     return { ok: false, mensaje: "No se pudieron leer las definiciones de KPI." };
   }
   const definiciones: DefinicionKpi[] = defs.map((d) => ({
@@ -74,7 +75,7 @@ export async function calcularYGuardarKpis(
       .from("kpi_resultados")
       .upsert(filas.slice(i, i + LOTE), { onConflict: "empresa_id,periodo,kpi_codigo" });
     if (error) {
-      console.error("[kpi] fallo al guardar resultados", error.code, error.message);
+      log.error("kpi.guardar", { paso: "kpi.guardar", carga_id: carga.id, empresa_id: carga.empresa_id, codigo: error.code, mensaje: error.message });
       return { ok: false, mensaje: "No se pudieron guardar los resultados de KPI." };
     }
   }

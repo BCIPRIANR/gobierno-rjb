@@ -5,6 +5,7 @@ import type { Database } from "@/lib/supabase/tipos";
 import { diasDesde } from "@/lib/periodos";
 import { notificar, yaAvisado, type Destinatario, type ResumenEnvio } from "./enviar";
 import { plantillaCargaAceptada, plantillaCargaRechazada, plantillaRecordatorio } from "./plantillas";
+import { log } from "@/lib/log";
 
 type Admin = SupabaseClient<Database>;
 
@@ -127,7 +128,7 @@ export async function enviarRecordatorios(admin: Admin, periodo: string, hoy: Da
 
   const { data: filas, error } = await admin.rpc("semaforo_cargas", { p_periodo: periodo });
   if (error || !filas) {
-    console.error("[recordatorios] no se pudo leer el semáforo", error?.code);
+    log.error("recordatorios.semaforo", { paso: "recordatorios.semaforo", periodo, codigo: error?.code ?? null });
     return resumen;
   }
 

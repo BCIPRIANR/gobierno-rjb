@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      # Las pruebas unitarias usan los fixtures anonimizados versionados: ninguna puede quedar saltada.
+      - run: pnpm test --reporter=default --reporter=json --outputFile=informe-pruebas.json
+      - name: Ninguna prueba saltada
+        run: |
+          node -e '
+            const r = require("./informe-pruebas.json");
+            console.log(`pruebas: ${r.numTotalTests} · pasaron: ${r.numPassedTests} · saltadas: ${r.numPendingTests}`);
+            if (r.numPendingTests > 0 || r.numTodoTests > 0) { console.error("Hay pruebas saltadas o pendientes."); process.exit(1); }
+          '
+      # Los tipos versionados deben coincidir con las migraciones (se regeneran contra una base local).
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector,realtime
+      - run: supabase gen types typescript --local > /tmp/tipos.ts
+      - name: Tipos de BD al día
+        run: diff -q /tmp/tipos.ts lib/supabase/tipos.ts || (echo "lib/supabase/tipos.ts no coincide con las migraciones: corre 'supabase gen types typescript --linked > lib/supabase/tipos.ts'" && exit 1)

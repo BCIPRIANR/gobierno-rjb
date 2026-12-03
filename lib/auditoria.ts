@@ -14,7 +14,8 @@ export type AccionAuditoria =
   | "enviar_recordatorios"
   | "generar_informe"
   | "editar_informe"
-  | "aprobar_informe";
+  | "aprobar_informe"
+  | "fallo_sistema";
 
 type RegistroAuditoria = {
   usuarioId: string | null;

@@ -26,3 +26,13 @@ export function diasDesde(fecha: string, hoy: Date = new Date()): number {
   const h = Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
   return Math.round((h - f.getTime()) / 86_400_000);
 }
+
+/** Instante ISO de hace `n` días (para filtrar registros recientes). */
+export function haceDias(n: number, hoy: Date = new Date()): string {
+  return new Date(hoy.getTime() - n * 24 * 60 * 60 * 1000).toISOString();
+}
+
+/** Periodos desde `adelante` meses en el futuro hasta `atras` meses hacia atrás, del más reciente al más antiguo. */
+export function periodosAlrededor(adelante: number, atras: number, hoy: Date = new Date()): string[] {
+  return Array.from({ length: adelante + atras + 1 }, (_, i) => primerDia(hoy.getFullYear(), hoy.getMonth() + adelante - i));
+}

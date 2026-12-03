@@ -5,6 +5,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import type { DatosInforme } from "@/lib/informes/armar";
 import { iaConfigurada } from "./chat";
+import { log, mensajeDe } from "@/lib/log";
 
 const MODELO_POR_DEFECTO = "claude-opus-5-5";
 
@@ -89,10 +90,10 @@ export async function redactarInforme(datos: DatosInforme): Promise<ResultadoRed
     return { ok: true, redaccion: respuesta.parsed_output, modelo };
   } catch (e) {
     if (e instanceof Anthropic.APIError) {
-      console.error("[informe] error de la API", e.status, e.message);
+      log.error("informe.ia", { paso: "informe.ia", codigo: e.status ?? null, mensaje: e.message });
       return { ok: false, error: `El servicio de IA respondió con un error (${e.status}).` };
     }
-    console.error("[informe] error inesperado", e instanceof Error ? e.message : e);
+    log.error("informe.ia", { paso: "informe.ia", mensaje: mensajeDe(e) });
     return { ok: false, error: "Error inesperado al redactar el informe." };
   }
 }

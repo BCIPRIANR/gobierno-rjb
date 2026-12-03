@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as XLSX from "xlsx";
 import { describe, expect, it } from "vitest";
@@ -6,12 +6,8 @@ import { parsearInformesMulti } from "@/lib/parser/informes-multi";
 import { evaluarInformesMulti } from "@/lib/checks/informes-multi";
 import { mesDesdeEncabezado, normalizarNit, normalizarTexto } from "@/lib/parser/texto";
 
-const RUTA_MUESTRA = join(__dirname, "fixtures", "INFORMES MULTI.xlsx");
-const hayMuestra = existsSync(RUTA_MUESTRA);
-
-function leerMuestra() {
-  return parsearInformesMulti(new Uint8Array(readFileSync(RUTA_MUESTRA)));
-}
+/** Fixture anonimizado y versionado (scripts/anonimizar-fixture.mjs): misma estructura que el archivo real. */
+const RUTA_ANONIMIZADA = join(__dirname, "fixtures", "anonimizados", "informes-multi.xlsx");
 
 /** Construye un libro mínimo con el formato INFORMES MULTI para probar casos de error. */
 function libroSintetico(opciones: {
@@ -216,64 +212,60 @@ describe("checks con libro sintético", () => {
   });
 });
 
-describe.skipIf(!hayMuestra)("parser con el INFORMES MULTI real (tests/fixtures)", () => {
-  const r = hayMuestra ? leerMuestra() : null!;
+describe("parser con el INFORMES MULTI anonimizado (tests/fixtures/anonimizados)", () => {
+  const r = parsearInformesMulti(new Uint8Array(readFileSync(RUTA_ANONIMIZADA)));
 
-  it("encuentra todas las secciones y ninguna falta", () => {
+  it("encuentra las tres hojas, las ocho tablas y ninguna sección falta", () => {
     expect(r.hojas).toEqual(["TD", "cartera", "TD ING RET"]);
     expect(r.faltantes).toEqual([]);
     expect(r.tablas).toHaveLength(8);
+    expect(r.problemas).toEqual([]);
   });
 
-  it("detecta el último mes de cada sección", () => {
-    const ultimo = Object.fromEntries(r.tablas.map((t) => [t.seccion, t.ultimoMes]));
-    expect(ultimo).toMatchObject({
-      ingresos: 7,
-      costos_gastos: 7,
-      recaudo_entidad: 7,
-      recaudo_medio_pago: 6,
-      pagos: 6,
-      cartera: 5,
-      personal_ingreso: 7,
-      personal_retiro: 7,
+  it("detecta el último mes de cada sección y el número de filas de datos", () => {
+    const porSeccion = Object.fromEntries(r.tablas.map((t) => [t.seccion, [t.ultimoMes, t.filasDatos]]));
+    expect(porSeccion).toEqual({
+      ingresos: [7, 32],
+      costos_gastos: [7, 19],
+      recaudo_entidad: [7, 19],
+      recaudo_medio_pago: [6, 5],
+      pagos: [6, 28],
+      cartera: [5, 59],
+      personal_ingreso: [7, 19],
+      personal_retiro: [7, 19],
     });
   });
 
-  it("conserva hoja, fila y columna de origen en TD", () => {
-    const h = r.hechos.find((x) => x.seccion === "ingresos" && x.concepto === "PROTEGER EPS" && x.mes === 7);
-    expect(h).toMatchObject({ valor: 1594084087, hoja_origen: "TD", fila_origen: 8, columna_origen: "H" });
+  it("genera 913 hechos con hoja, fila y columna de origen", () => {
+    expect(r.hechos).toHaveLength(913);
     const c = r.hechos.find((x) => x.seccion === "costos_gastos" && x.concepto === "nomina" && x.mes === 1);
-    expect(c).toMatchObject({ fila_origen: 49, columna_origen: "B" });
-    expect(c?.valor).toBeCloseTo(1045515682.35, 1);
+    expect(c).toMatchObject({ hoja_origen: "TD", fila_origen: 49, columna_origen: "B", unidad: "COP" });
     const p = r.hechos.find((x) => x.seccion === "pagos" && x.concepto === "cesantias" && x.mes === 2);
-    expect(p).toMatchObject({ valor: 791052058, fila_origen: 129, columna_origen: "C" });
+    expect(p).toMatchObject({ fila_origen: 129, columna_origen: "C" });
   });
 
-  it("lee TOTAL RECAUDO con la tabla de medio de pago (6 meses)", () => {
+  it("lee cartera con NIT sintético enlazable a terceros", () => {
+    const cartera = r.hechos.filter((x) => x.seccion === "cartera");
+    expect(cartera.length).toBeGreaterThan(200);
+    expect(cartera.every((x) => x.nit === null || /^\d{9}$/.test(x.nit))).toBe(true);
+    const primero = cartera.find((x) => x.fila_origen === 4 && x.mes === 1);
+    expect(primero).toMatchObject({ concepto: "Tercero 001", hoja_origen: "cartera", columna_origen: "C" });
+    expect(primero?.nit).toMatch(/^9\d{8}$/);
+  });
+
+  it("lee TOTAL RECAUDO con la tabla de medio de pago (6 meses) y cuadra con la suma", () => {
     expect(r.totalRecaudo?.porMes).toHaveLength(6);
     expect(r.totalRecaudo?.porMes[0]).toMatchObject({ mes: 1, columna: "B" });
-    expect(r.totalRecaudo?.porMes[0].valor).toBeCloseTo(5942801513, 0);
-    expect(r.totalRecaudo?.totalGeneral).toBeCloseTo(33583773729, 0);
+    const suma = (mes: number) =>
+      r.hechos.filter((h) => (h.seccion === "recaudo_entidad" || h.seccion === "recaudo_medio_pago") && h.mes === mes).reduce((a, h) => a + h.valor, 0);
+    for (const m of r.totalRecaudo!.porMes) expect(Math.abs(m.valor - suma(m.mes))).toBeLessThan(1);
   });
 
-  it("lee cartera con NIT y valores decimales", () => {
-    const h = r.hechos.find((x) => x.seccion === "cartera" && x.nit === "800130907" && x.mes === 1);
-    expect(h).toMatchObject({ concepto: "SALUD TOTAL SA", hoja_origen: "cartera", fila_origen: 4, columna_origen: "C" });
-    expect(h?.valor).toBeCloseTo(4533267808.47, 1);
-    const adress = r.hechos.find((x) => x.seccion === "cartera" && x.concepto === "ADRESS" && x.mes === 4);
-    expect(adress?.valor).toBe(-1387707861);
-  });
-
-  it("lee ingresos y retiros de personal por cargo y mes", () => {
-    const aux = r.hechos.filter((x) => x.concepto.startsWith("AUXILIAR ADMINISTRATIV") && x.mes === 1);
-    expect(aux.find((x) => x.seccion === "personal_ingreso")).toMatchObject({ valor: 4, unidad: "personas", columna_origen: "B", fila_origen: 11 });
-    expect(aux.find((x) => x.seccion === "personal_retiro")).toMatchObject({ valor: 4, columna_origen: "C" });
-    expect(r.hechos.filter((x) => x.seccion === "personal_ingreso" && x.mes === 7).reduce((a, x) => a + x.valor, 0)).toBe(16);
-  });
-
-  it("no genera hechos desde columnas Total ni desde tablas de detalle sin título", () => {
-    expect(r.hechos.some((h) => h.hoja_origen === "TD" && h.fila_origen > 150)).toBe(false);
-    expect(r.hechos.filter((h) => h.seccion === "ingresos").every((h) => h.columna_origen <= "H")).toBe(true);
+  it("lee ingresos y retiros de personal por cargo (enteros, personas)", () => {
+    const ingresos = r.hechos.filter((x) => x.seccion === "personal_ingreso");
+    expect(ingresos).toHaveLength(38);
+    expect(ingresos.every((x) => x.unidad === "personas" && Number.isInteger(x.valor))).toBe(true);
+    expect(ingresos.filter((x) => x.mes === 7).reduce((a, x) => a + x.valor, 0)).toBe(16);
   });
 
   it("solo reporta variantes de nombre (espacios), no duplicados idénticos", () => {
@@ -286,7 +278,6 @@ describe.skipIf(!hayMuestra)("parser con el INFORMES MULTI real (tests/fixtures)
     expect(julio.estado).toBe("aceptada");
     expect(julio.checks.find((c) => c.codigo === "total_recaudo")?.ok).toBe(true);
     expect(julio.checks.find((c) => c.codigo === "secciones_atrasadas")?.mensaje).toContain("cartera hasta mayo");
-
     expect(evaluarInformesMulti(r, "2026-09-01").estado).toBe("rechazada");
     expect(evaluarInformesMulti(r, "2026-06-01").motivoRechazo).toContain("hasta julio");
   });

@@ -7,8 +7,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:integracion": "vitest run --config vitest.integracion.mts"
+    "test:reales": "vitest run --config vitest.reales.mts",
+    "test:integracion": "vitest run --config vitest.integracion.mts",
+    "verificar": "pnpm lint && pnpm typecheck && pnpm test",
+    "anonimizar": "node scripts/anonimizar-fixture.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.135.0",

@@ -5,6 +5,7 @@ import type { Database } from "@/lib/supabase/tipos";
 import { enviarEmail } from "./email";
 import { enviarWhatsApp } from "./whatsapp";
 import type { MensajeAviso } from "./plantillas";
+import { log } from "@/lib/log";
 
 type Admin = SupabaseClient<Database>;
 
@@ -51,7 +52,7 @@ export async function notificar(
       .select("id")
       .single();
     if (errorInsert || !fila) {
-      console.error("[notificaciones] no se pudo registrar el aviso", p.tipo, canal, errorInsert?.code);
+      log.error("notificaciones.registrar", { paso: "notificaciones.registrar", empresa_id: p.empresaId, tipo: p.tipo, canal, codigo: errorInsert?.code ?? null });
       resumen.fallidos++;
       continue;
     }
@@ -69,7 +70,7 @@ export async function notificar(
           : { estado: "fallida", error: resultado.error.slice(0, 500) },
       )
       .eq("id", fila.id);
-    if (errorUpdate) console.error("[notificaciones] no se pudo actualizar el estado", errorUpdate.code);
+    if (errorUpdate) log.error("notificaciones.actualizar", { paso: "notificaciones.actualizar", empresa_id: p.empresaId, codigo: errorUpdate.code });
 
     if (resultado.ok) resumen.enviados++;
     else resumen.fallidos++;

@@ -45,7 +45,8 @@ export async function POST(request: NextRequest) {
   });
 
   if (!resultado.ok) {
-    return NextResponse.json({ error: resultado.error }, { status: resultado.codigo === "no_configurado" ? 503 : 502 });
+    const status = resultado.codigo === "no_configurado" ? 503 : resultado.codigo === "limite" ? 429 : 502;
+    return NextResponse.json({ error: resultado.error }, { status });
   }
   return NextResponse.json({ respuesta: resultado.respuesta, herramientas: resultado.herramientas });
 }

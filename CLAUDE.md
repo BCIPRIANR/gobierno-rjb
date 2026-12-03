@@ -112,20 +112,24 @@ app/
   (app)/gestion/           Dashboard de Gestión mensual
   (app)/chat/              chat IA con sugerencias
   (app)/informes/          borrador del informe de Junta por empresa (2 páginas, imprimible)
-  (app)/admin/             usuarios, empresas, KPI
-  api/whatsapp/webhook/    mensajes entrantes del Founder
-  api/cron/recordatorios/  recordatorios diarios
+  (app)/admin/             metas, usuarios (roles, WhatsApp, empresas) y definiciones de KPI
+  api/whatsapp/webhook/    mensajes entrantes (firma de Meta; responde con el chat bajo la sesión del usuario)
+  api/cron/recordatorios/  tarea diaria: reproceso de cargas atascadas + recordatorios
 lib/
   supabase/{client,server,admin}.ts
   parser/                  detección de secciones por texto + normalización
   checks/                  controles de integridad de cada carga
   kpi/                     cálculo de KPI desde kpi_definiciones, comparaciones, semáforo contra meta
-  ia/                      herramientas del chat, sugerencias, resumen y alertas del informe de Junta
+  ia/                      herramientas del chat, sugerencias, límite por hora, resumen y alertas del informe
   informes/                armado de datos del informe (puro) y persistencia en informes_junta
-  notificaciones/{whatsapp,email}.ts
+  notificaciones/          whatsapp, email, plantillas, eventos y webhook entrante (puro)
+  admin/validacion.ts      esquemas zod y conversión de metas (COP millones ↔ pesos, % ↔ fracción)
   formato.ts               formatos COP M, %, x, días
-  auditoria.ts
+  auditoria.ts             registro append-only; `fallo_sistema` para efectos posteriores que fallan
+  log.ts                   líneas JSON sin cifras; registrarFallo → auditoria
 supabase/migrations/
+scripts/anonimizar-fixture.mjs   fixture anonimizado a partir de un archivo real
+tests/fixtures/anonimizados/     únicos fixtures versionados (pnpm test); reales en tests/reales (pnpm test:reales)
 ```
 
 ## Lectura de INFORMES MULTI (hoja TD, cartera, TD ING RET)
@@ -165,8 +169,11 @@ tablero, filtros arriba, tarjetas KPI con valor, variación y mini tendencia, mu
 ## Comandos
 ```
 pnpm dev                 servidor local
-pnpm test                pruebas unitarias (puras)
-pnpm test:integracion    pruebas contra la base real (gerente demo; requiere .env.local)
+pnpm test                pruebas unitarias (puras, fixtures anonimizados; ninguna puede quedar saltada)
+pnpm test:reales         parsers con los archivos reales de tests/fixtures (no versionados)
+pnpm test:integracion    pruebas contra la base real (service_role y gerente demo; requiere .env.local)
+pnpm verificar           lint + typecheck + test (lo que corre CI)
+pnpm anonimizar <in> <out>   crea un fixture anonimizado
 pnpm lint
 supabase db push         aplicar migraciones
 supabase gen types typescript --linked > lib/supabase/tipos.ts
@@ -177,8 +184,11 @@ Hechos (bloques 1–6): login + roles, portal de carga con versionado, parser IN
 KPI y Dashboard de Gestión, semáforo de cargas y avisos WhatsApp/correo, chat IA con sugerencias.
 Bloque 7: informe de Junta por empresa (resumen y alertas por IA, tablero con semáforo, bloques del
 gerente, aprobación, imprimible) + resumen del Grupo. Archivo PROVEEDORES (`PAGOS_PROVEEDOR`): parser,
-checks y alerta ±20% vs promedio de 6 meses en /gestion. Auditoría técnica (docs/auditoria): H1–H4
-atendidos (subida directa a Storage, aceptación transaccional, reproceso de cargas atascadas, versión
-asignada en la base). Pendiente con el analista: formato del mes
-con liquidez mínima y cartera por edades, metas reales (hoy solo hay metas de demostración en Empresa Demo).
+checks y alerta ±20% vs promedio de 6 meses en /gestion. Auditoría técnica (docs/auditoria): H1–H10
+atendidos: subida directa a Storage, aceptación transaccional, reproceso de cargas atascadas, versión
+asignada en la base, webhook de WhatsApp con firma, /admin (metas, usuarios, KPI) con auditoría,
+fixtures anonimizados + CI, logger y fallos en /inicio, límite de 30 preguntas/hora en el chat, README.
+Pendiente con el analista: formato del mes con liquidez mínima y cartera por edades, metas reales
+(se cargan en /admin/metas; hoy solo hay metas de demostración en Empresa Demo). Pendiente de
+configurar: claves de WhatsApp (token, verify token, app secret), Resend y teléfonos en perfiles.
 Fuera del demo: MFA obligatorio, tableros anuales, pruebas de penetración, despliegue a las 7 empresas.

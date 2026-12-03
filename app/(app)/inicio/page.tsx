@@ -3,7 +3,7 @@ import Link from "next/link";
 import { NOMBRE_ROL, obtenerUsuarioActual } from "@/lib/auth";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { formatearFechaHora, formatearPeriodo } from "@/lib/formato";
-import { periodoDeReporte, periodoDesdeMes, ultimosPeriodos } from "@/lib/periodos";
+import { haceDias, periodoDeReporte, periodoDesdeMes, ultimosPeriodos } from "@/lib/periodos";
 import { SelectorMes } from "@/components/inicio/selector-mes";
 
 export const metadata: Metadata = { title: "Inicio" };
@@ -48,16 +48,31 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/inicio"
   if (!periodos.includes(periodo)) periodos.push(periodo);
 
   const supabase = await crearClienteServidor();
-  const [semaforoRes, avisosRes] = await Promise.all([
+  const desdeFallos = haceDias(7);
+  const [semaforoRes, avisosRes, fallosRes] = await Promise.all([
     supabase.rpc("semaforo_cargas", { p_periodo: periodo }),
     supabase
       .from("notificaciones")
       .select("id, tipo, canal, estado, asunto, error, creado_en, empresas(nombre, es_demo)")
       .order("creado_en", { ascending: false })
       .limit(8),
+    // Solo el admin puede leer auditoria (RLS); para los demás la consulta devuelve vacío.
+    usuario.rol === "admin"
+      ? supabase.from("auditoria").select("id, entidad_id, detalle, creado_en").eq("accion", "fallo_sistema").gte("creado_en", desdeFallos).order("creado_en", { ascending: false }).limit(5)
+      : Promise.resolve({ data: null }),
   ]);
   const filas = semaforoRes.data ?? [];
   const avisos = avisosRes.data ?? [];
+  const fallos = (fallosRes.data ?? []).map((f) => {
+    const d = f.detalle && typeof f.detalle === "object" && !Array.isArray(f.detalle) ? (f.detalle as Record<string, unknown>) : {};
+    return {
+      id: f.id,
+      evento: typeof d.evento === "string" ? d.evento : "fallo",
+      mensaje: typeof d.mensaje === "string" ? d.mensaje : "",
+      cargaId: f.entidad_id,
+      creadoEn: f.creado_en,
+    };
+  });
 
   const conteo = { cargado: 0, pendiente: 0, atrasado: 0 } as Record<EstadoSemaforo, number>;
   for (const f of filas) conteo[f.estado as EstadoSemaforo] = (conteo[f.estado as EstadoSemaforo] ?? 0) + 1;
@@ -134,6 +149,25 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/inicio"
           </p>
         ) : null}
       </section>
+
+      {usuario.rol === "admin" && fallos.length > 0 ? (
+        <section className="tarjeta border-rojo/30 p-5">
+          <h3 className="text-base font-semibold text-navy">Fallos del sistema · últimos 7 días</h3>
+          <p className="mt-1 text-xs text-gris-texto">Efectos posteriores que fallaron sin interrumpir al usuario (KPI, informe, avisos). Quedan en auditoría.</p>
+          <ul className="mt-3 divide-y divide-gris-borde/70">
+            {fallos.map((f) => (
+              <li key={f.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2 text-sm">
+                <span className="chip chip-rojo">{f.evento}</span>
+                <span className="min-w-0 flex-1 text-navy">
+                  {f.mensaje || "Sin detalle."}
+                  {f.cargaId ? <span className="block text-xs text-gris-texto">Carga {f.cargaId.slice(0, 8)}…</span> : null}
+                </span>
+                <span className="text-xs text-gris-texto">{formatearFechaHora(f.creadoEn)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section className="tarjeta p-5">
         <h3 className="text-base font-semibold text-navy">Avisos recientes</h3>
