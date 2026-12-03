@@ -1,16 +1,17 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/supabase/tipos";
+import type { Database, Json } from "@/lib/supabase/tipos";
 import { parsearInformesMulti } from "@/lib/parser/informes-multi";
 import { evaluarInformesMulti } from "@/lib/checks/informes-multi";
 import { parsearProveedores } from "@/lib/parser/proveedores";
 import { evaluarProveedores } from "@/lib/checks/proveedores";
-import type { ResultadoCheck } from "@/lib/checks/tipos";
-import type { Hecho } from "@/lib/parser/tipos";
+import type { Evaluacion, ResultadoCheck } from "@/lib/checks/tipos";
 import { calcularYGuardarKpis } from "@/lib/kpi/guardar";
 import { avisarResultadoCarga } from "@/lib/notificaciones/eventos";
 import { generarInformeJunta } from "@/lib/informes/generar";
+import { calcularSha256 } from "./hash";
+import { esFirmaXlsx, LIMITE_BYTES, MINUTOS_ATASCADA, tieneRevision } from "./validacion";
 
 type Admin = SupabaseClient<Database>;
 
@@ -25,100 +26,58 @@ export type CargaAProcesar = {
 export type ResultadoProceso =
   | { estado: "aceptada"; hechos: number; avisos: number; ultimoMes: number | null; kpis: number; kpisNd: number; avisoKpi: string | null }
   | { estado: "rechazada"; motivo: string }
-  | { estado: "procesando"; mensaje: string }
   | { estado: "error"; mensaje: string };
 
-const TAMANO_LOTE = 500;
+/** Fila que recibe `aceptar_carga` (jsonb). El periodo ya viene resuelto. */
+type FilaHecho = {
+  periodo: string;
+  seccion: string;
+  concepto: string;
+  nit: string | null;
+  razon_social: string | null;
+  valor: number;
+  unidad: string;
+  hoja_origen: string;
+  fila_origen: number;
+  columna_origen: string;
+};
+
+type Preparacion =
+  | { estado: "rechazada"; motivo: string; checks: ResultadoCheck[] }
+  | { estado: "lista"; filas: FilaHecho[]; evaluacion: Evaluacion; tipoTercero: "otro" | "proveedor" };
 
 /**
- * Corre el parser y los checks sobre el archivo ya guardado y deja la carga en
- * `aceptada` (con sus hechos_financieros) o `rechazada` (con motivo). Solo el
- * INFORME_MENSUAL tiene revisión automática por ahora.
+ * Corre el parser y los checks sobre el contenido del archivo y deja la carga en
+ * `aceptada` (con sus hechos, en una sola transacción) o `rechazada` (con motivo).
+ * KPI, avisos e informe son efectos posteriores: no revierten la aceptación.
  */
 export async function procesarCarga(admin: Admin, carga: CargaAProcesar, contenido: Uint8Array): Promise<ResultadoProceso> {
-  if (carga.tipo_archivo === "PAGOS_PROVEEDOR") {
-    return procesarProveedores(admin, carga, contenido);
-  }
-  if (carga.tipo_archivo !== "INFORME_MENSUAL") {
-    const checks: ResultadoCheck[] = [
-      { codigo: "sin_revision", ok: true, nivel: "aviso", mensaje: "Este tipo de archivo todavía no tiene revisión automática." },
-    ];
-    await admin.from("cargas").update({ resultado_checks: checks }).eq("id", carga.id);
-    return { estado: "procesando", mensaje: "Archivo recibido. Este tipo todavía no tiene revisión automática." };
-  }
-
-  // 1. Parser (puro). Si el archivo no se puede leer, es rechazo con motivo claro.
-  let parser;
-  try {
-    parser = parsearInformesMulti(contenido);
-  } catch (e) {
-    const motivo = `No se pudo leer el archivo como libro de Excel (${e instanceof Error ? e.message : "error desconocido"}). Guárdalo de nuevo como .xlsx e intenta otra vez.`;
-    await rechazar(admin, carga.id, motivo, [{ codigo: "archivo_legible", ok: false, nivel: "error", mensaje: motivo }]);
+  const prep = await preparar(admin, carga, contenido);
+  if (prep.estado === "rechazada") {
+    await rechazar(admin, carga.id, prep.motivo, prep.checks);
     await avisarResultadoCarga(admin, carga.id);
-    return { estado: "rechazada", motivo };
+    return { estado: "rechazada", motivo: prep.motivo };
   }
 
-  // 2. Checks
-  const evaluacion = evaluarInformesMulti(parser, carga.periodo);
-  if (evaluacion.estado === "rechazada") {
-    await rechazar(admin, carga.id, evaluacion.motivoRechazo ?? "Rechazada por los controles automáticos.", evaluacion.checks);
-    await avisarResultadoCarga(admin, carga.id);
-    return { estado: "rechazada", motivo: evaluacion.motivoRechazo ?? "" };
+  // Aceptación atómica: hechos + terceros + vigencia + estado, o nada.
+  const { data: insertados, error } = await admin.rpc("aceptar_carga", {
+    p_carga: carga.id,
+    p_hechos: prep.filas as unknown as Json,
+    p_checks: prep.evaluacion.checks as unknown as Json,
+    p_tipo_tercero: prep.tipoTercero,
+  });
+  if (error) {
+    console.error("[cargas] fallo al aceptar la carga", error.code, error.message);
+    return { estado: "error", mensaje: "No se pudieron guardar los datos del archivo. Intenta de nuevo en un momento." };
   }
 
-  // 3. Terceros por NIT (cartera): crear los que falten y resolver ids.
-  const terceros = await resolverTerceros(admin, parser.hechos);
-  if (terceros === null) {
-    return { estado: "error", mensaje: "No se pudieron registrar los terceros (NIT). Intenta de nuevo en un momento." };
+  // Efectos posteriores (reintentables). Solo el informe mensual alimenta KPI e informe.
+  let kpi: Awaited<ReturnType<typeof calcularYGuardarKpis>> = { ok: true, resultados: 0, nd: 0 };
+  if (carga.tipo_archivo === "INFORME_MENSUAL") {
+    kpi = await calcularYGuardarKpis(admin, { id: carga.id, empresa_id: carga.empresa_id });
   }
-
-  // 4. Hechos financieros en lotes, con hoja/fila/columna de origen.
-  const anio = carga.periodo.slice(0, 4);
-  const filas = parser.hechos.map((h) => ({
-    carga_id: carga.id,
-    empresa_id: carga.empresa_id,
-    periodo: `${anio}-${String(h.mes).padStart(2, "0")}-01`,
-    seccion: h.seccion,
-    concepto: h.concepto,
-    tercero_id: h.nit ? (terceros.get(h.nit) ?? null) : null,
-    valor: h.valor,
-    unidad: h.unidad,
-    hoja_origen: h.hoja_origen,
-    fila_origen: h.fila_origen,
-    columna_origen: h.columna_origen,
-  }));
-
-  for (let i = 0; i < filas.length; i += TAMANO_LOTE) {
-    const { error } = await admin.from("hechos_financieros").insert(filas.slice(i, i + TAMANO_LOTE));
-    if (error) {
-      console.error("[cargas] fallo al guardar hechos", error.code);
-      // Deja la carga en procesando sin hechos parciales.
-      await admin.from("hechos_financieros").delete().eq("carga_id", carga.id);
-      return { estado: "error", mensaje: "No se pudieron guardar los datos del archivo. Intenta de nuevo en un momento." };
-    }
-  }
-
-  // 5. Aceptada. Primero la versión anterior deja de ser vigente (nada se borra): el índice
-  //    `cargas_una_vigente` solo admite una carga aceptada y vigente por empresa/tipo/periodo.
-  await marcarAnterioresNoVigentes(admin, carga);
-  const { error: errorEstado } = await admin
-    .from("cargas")
-    .update({ estado: "aceptada", resultado_checks: evaluacion.checks, motivo_rechazo: null })
-    .eq("id", carga.id);
-  if (errorEstado) {
-    console.error("[cargas] fallo al marcar aceptada", errorEstado.code);
-    await admin.from("hechos_financieros").delete().eq("carga_id", carga.id);
-    return { estado: "error", mensaje: "No se pudo actualizar el estado de la carga. Intenta de nuevo." };
-  }
-
-  // 6. KPI de todos los meses de la carga. Un fallo aquí no revierte la aceptación: se avisa.
-  const kpi = await calcularYGuardarKpis(admin, { id: carga.id, empresa_id: carga.empresa_id });
-
-  // 7. Avisos (WhatsApp / correo) al contador y a founder/admin. Nunca interrumpen la aceptación.
   await avisarResultadoCarga(admin, carga.id);
-
-  // 8. Borrador del informe de Junta del periodo declarado (día 6 del calendario del analista).
-  if (kpi.ok) {
+  if (carga.tipo_archivo === "INFORME_MENSUAL" && kpi.ok) {
     try {
       await generarInformeJunta(admin, { empresaId: carga.empresa_id, periodo: carga.periodo, generadoPor: null, avisar: true });
     } catch (e) {
@@ -128,13 +87,79 @@ export async function procesarCarga(admin: Admin, carga: CargaAProcesar, conteni
 
   return {
     estado: "aceptada",
-    hechos: filas.length,
-    avisos: evaluacion.checks.filter((c) => c.nivel === "aviso").length,
-    ultimoMes: evaluacion.ultimoMesDatos,
+    hechos: insertados ?? prep.filas.length,
+    avisos: prep.evaluacion.checks.filter((c) => c.nivel === "aviso").length,
+    ultimoMes: prep.evaluacion.ultimoMesDatos,
     kpis: kpi.ok ? kpi.resultados : 0,
     kpisNd: kpi.ok ? kpi.nd : 0,
     avisoKpi: kpi.ok ? null : kpi.mensaje,
   };
+}
+
+/** Parser + checks por tipo de archivo. Puro salvo la lectura del nombre de la empresa. */
+async function preparar(admin: Admin, carga: CargaAProcesar, contenido: Uint8Array): Promise<Preparacion> {
+  if (!tieneRevision(carga.tipo_archivo)) {
+    const motivo = "Este tipo de archivo todavía no tiene revisión automática. Espera a que esté disponible en el portal.";
+    return { estado: "rechazada", motivo, checks: [{ codigo: "sin_revision", ok: false, nivel: "error", mensaje: motivo }] };
+  }
+
+  if (carga.tipo_archivo === "PAGOS_PROVEEDOR") {
+    const { data: empresa } = await admin.from("empresas").select("nombre").eq("id", carga.empresa_id).maybeSingle();
+    let parser;
+    try {
+      parser = parsearProveedores(contenido);
+    } catch (e) {
+      return ilegible(e);
+    }
+    const evaluacion = evaluarProveedores(parser, carga.periodo, empresa?.nombre ?? "");
+    if (evaluacion.estado === "rechazada") {
+      return { estado: "rechazada", motivo: evaluacion.motivoRechazo ?? "Rechazada por los controles automáticos.", checks: evaluacion.checks };
+    }
+    const filas = parser.hechos.map((h) => ({
+      periodo: h.periodo,
+      seccion: h.seccion,
+      concepto: h.concepto,
+      nit: h.nit,
+      razon_social: h.nit ? h.concepto : null,
+      valor: h.valor,
+      unidad: h.unidad,
+      hoja_origen: h.hoja_origen,
+      fila_origen: h.fila_origen,
+      columna_origen: h.columna_origen,
+    }));
+    return { estado: "lista", filas, evaluacion, tipoTercero: "proveedor" };
+  }
+
+  // INFORME_MENSUAL
+  let parser;
+  try {
+    parser = parsearInformesMulti(contenido);
+  } catch (e) {
+    return ilegible(e);
+  }
+  const evaluacion = evaluarInformesMulti(parser, carga.periodo);
+  if (evaluacion.estado === "rechazada") {
+    return { estado: "rechazada", motivo: evaluacion.motivoRechazo ?? "Rechazada por los controles automáticos.", checks: evaluacion.checks };
+  }
+  const anio = carga.periodo.slice(0, 4);
+  const filas = parser.hechos.map((h) => ({
+    periodo: `${anio}-${String(h.mes).padStart(2, "0")}-01`,
+    seccion: h.seccion,
+    concepto: h.concepto,
+    nit: h.nit,
+    razon_social: h.nit ? h.concepto : null,
+    valor: h.valor,
+    unidad: h.unidad,
+    hoja_origen: h.hoja_origen,
+    fila_origen: h.fila_origen,
+    columna_origen: h.columna_origen,
+  }));
+  return { estado: "lista", filas, evaluacion, tipoTercero: "otro" };
+}
+
+function ilegible(e: unknown): Preparacion {
+  const motivo = `No se pudo leer el archivo como libro de Excel (${e instanceof Error ? e.message : "error desconocido"}). Guárdalo de nuevo como .xlsx e intenta otra vez.`;
+  return { estado: "rechazada", motivo, checks: [{ codigo: "archivo_legible", ok: false, nivel: "error", mensaje: motivo }] };
 }
 
 async function rechazar(admin: Admin, cargaId: string, motivo: string, checks: ResultadoCheck[]) {
@@ -146,113 +171,76 @@ async function rechazar(admin: Admin, cargaId: string, motivo: string, checks: R
 }
 
 /**
- * Archivo PROVEEDORES (tipo PAGOS_PROVEEDOR): facturación mensual por proveedor con NIT.
- * Genera hechos `pagos` con el periodo de cada columna (puede abarcar varios años) y
- * enlaza terceros tipo 'proveedor'. No recalcula KPI ni genera informe: alimenta la
- * alerta de facturación (±20% vs promedio de 6 meses) y el cruce entre empresas.
+ * Descarga el archivo original desde Storage, comprueba que sea el mismo que se
+ * registró (hash SHA-256) y lo procesa. Es el camino del reproceso: cron, reintento
+ * del contador o cualquier carga que quedó en `procesando`.
  */
-async function procesarProveedores(admin: Admin, carga: CargaAProcesar, contenido: Uint8Array): Promise<ResultadoProceso> {
-  const { data: empresa } = await admin.from("empresas").select("nombre").eq("id", carga.empresa_id).maybeSingle();
+export async function procesarCargaPorId(admin: Admin, cargaId: string): Promise<ResultadoProceso> {
+  const { data: carga, error } = await admin
+    .from("cargas")
+    .select("id, empresa_id, tipo_archivo, periodo, estado, storage_path, hash_sha256")
+    .eq("id", cargaId)
+    .maybeSingle();
+  if (error || !carga) {
+    return { estado: "error", mensaje: "La carga no existe." };
+  }
+  if (carga.estado !== "procesando") {
+    return { estado: "error", mensaje: "La carga ya fue revisada." };
+  }
 
-  let parser;
-  try {
-    parser = parsearProveedores(contenido);
-  } catch (e) {
-    const motivo = `No se pudo leer el archivo como libro de Excel (${e instanceof Error ? e.message : "error desconocido"}). Guárdalo de nuevo como .xlsx e intenta otra vez.`;
-    await rechazar(admin, carga.id, motivo, [{ codigo: "archivo_legible", ok: false, nivel: "error", mensaje: motivo }]);
-    await avisarResultadoCarga(admin, carga.id);
+  const descarga = await descargarArchivo(admin, carga.storage_path);
+  if (!descarga.ok) {
+    await rechazar(admin, carga.id, descarga.error, [{ codigo: "archivo_legible", ok: false, nivel: "error", mensaje: descarga.error }]);
+    return { estado: "rechazada", motivo: descarga.error };
+  }
+  if (calcularSha256(descarga.contenido) !== carga.hash_sha256) {
+    const motivo = "El archivo guardado no coincide con el que se registró (hash distinto). Súbelo de nuevo.";
+    await rechazar(admin, carga.id, motivo, [{ codigo: "archivo_integro", ok: false, nivel: "error", mensaje: motivo }]);
     return { estado: "rechazada", motivo };
   }
 
-  const evaluacion = evaluarProveedores(parser, carga.periodo, empresa?.nombre ?? "");
-  if (evaluacion.estado === "rechazada") {
-    await rechazar(admin, carga.id, evaluacion.motivoRechazo ?? "Rechazada por los controles automáticos.", evaluacion.checks);
-    await avisarResultadoCarga(admin, carga.id);
-    return { estado: "rechazada", motivo: evaluacion.motivoRechazo ?? "" };
-  }
-
-  const terceros = await resolverTerceros(admin, parser.hechos, "proveedor");
-  if (terceros === null) {
-    return { estado: "error", mensaje: "No se pudieron registrar los proveedores (NIT). Intenta de nuevo en un momento." };
-  }
-
-  const filas = parser.hechos.map((h) => ({
-    carga_id: carga.id,
-    empresa_id: carga.empresa_id,
-    periodo: h.periodo,
-    seccion: h.seccion,
-    concepto: h.concepto,
-    tercero_id: h.nit ? (terceros.get(h.nit) ?? null) : null,
-    valor: h.valor,
-    unidad: h.unidad,
-    hoja_origen: h.hoja_origen,
-    fila_origen: h.fila_origen,
-    columna_origen: h.columna_origen,
-  }));
-  for (let i = 0; i < filas.length; i += TAMANO_LOTE) {
-    const { error } = await admin.from("hechos_financieros").insert(filas.slice(i, i + TAMANO_LOTE));
-    if (error) {
-      console.error("[cargas] fallo al guardar hechos de proveedores", error.code);
-      await admin.from("hechos_financieros").delete().eq("carga_id", carga.id);
-      return { estado: "error", mensaje: "No se pudieron guardar los datos del archivo. Intenta de nuevo en un momento." };
-    }
-  }
-
-  await marcarAnterioresNoVigentes(admin, carga);
-  const { error: errorEstado } = await admin
-    .from("cargas")
-    .update({ estado: "aceptada", resultado_checks: evaluacion.checks, motivo_rechazo: null })
-    .eq("id", carga.id);
-  if (errorEstado) {
-    console.error("[cargas] fallo al marcar aceptada (proveedores)", errorEstado.code);
-    await admin.from("hechos_financieros").delete().eq("carga_id", carga.id);
-    return { estado: "error", mensaje: "No se pudo actualizar el estado de la carga. Intenta de nuevo." };
-  }
-  await avisarResultadoCarga(admin, carga.id);
-
-  return {
-    estado: "aceptada",
-    hechos: filas.length,
-    avisos: evaluacion.checks.filter((c) => c.nivel === "aviso").length,
-    ultimoMes: evaluacion.ultimoMesDatos,
-    kpis: 0,
-    kpisNd: 0,
-    avisoKpi: null,
-  };
+  return procesarCarga(admin, { id: carga.id, empresa_id: carga.empresa_id, tipo_archivo: carga.tipo_archivo, periodo: carga.periodo }, descarga.contenido);
 }
 
-/** NIT → tercero_id. Crea los terceros que no existan con el tipo indicado (el analista lo afina después). */
-async function resolverTerceros(admin: Admin, hechos: Hecho[], tipo: "otro" | "proveedor" | "eps" = "otro"): Promise<Map<string, string> | null> {
-  const porNit = new Map<string, string>();
-  for (const h of hechos) {
-    if (h.nit && !porNit.has(h.nit)) porNit.set(h.nit, h.concepto);
-  }
-  const mapa = new Map<string, string>();
-  if (porNit.size === 0) return mapa;
-
-  const nuevos = [...porNit].map(([nit, razon_social]) => ({ nit, razon_social, tipo }));
-  const { error: errorUpsert } = await admin.from("terceros").upsert(nuevos, { onConflict: "nit", ignoreDuplicates: true });
-  if (errorUpsert) {
-    console.error("[cargas] fallo al crear terceros", errorUpsert.code);
-    return null;
-  }
-  const { data, error } = await admin.from("terceros").select("id, nit").in("nit", [...porNit.keys()]);
+/** Lee el objeto del bucket `cargas` y valida tamaño y firma ZIP del .xlsx. */
+export async function descargarArchivo(admin: Admin, ruta: string): Promise<{ ok: true; contenido: Uint8Array } | { ok: false; error: string }> {
+  const { data, error } = await admin.storage.from("cargas").download(ruta);
   if (error || !data) {
-    console.error("[cargas] fallo al leer terceros", error?.code);
-    return null;
+    return { ok: false, error: "No se encontró el archivo subido. Intenta cargarlo de nuevo." };
   }
-  for (const t of data) mapa.set(t.nit, t.id);
-  return mapa;
+  const contenido = new Uint8Array(await data.arrayBuffer());
+  if (contenido.byteLength === 0 || contenido.byteLength > LIMITE_BYTES) {
+    return { ok: false, error: "El archivo está vacío o supera los 20 MB." };
+  }
+  if (!esFirmaXlsx(contenido)) {
+    return { ok: false, error: "El archivo no es un libro .xlsx válido. Guárdalo desde Excel como .xlsx e intenta de nuevo." };
+  }
+  return { ok: true, contenido };
 }
 
-async function marcarAnterioresNoVigentes(admin: Admin, c: CargaAProcesar) {
-  const { error } = await admin
+export type ResumenReproceso = { revisadas: number; aceptadas: number; rechazadas: number; errores: number };
+
+/**
+ * Reprocesa las cargas que llevan más de `minutos` en `procesando` (p. ej. porque el
+ * servidor se reinició a mitad del proceso). Lo llama el cron diario.
+ */
+export async function reprocesarAtascadas(admin: Admin, minutos = MINUTOS_ATASCADA, ahora = new Date()): Promise<ResumenReproceso> {
+  const limite = new Date(ahora.getTime() - minutos * 60_000).toISOString();
+  const { data: atascadas } = await admin
     .from("cargas")
-    .update({ vigente: false })
-    .eq("empresa_id", c.empresa_id)
-    .eq("tipo_archivo", c.tipo_archivo)
-    .eq("periodo", c.periodo)
-    .neq("id", c.id)
-    .eq("vigente", true);
-  if (error) console.error("[cargas] no se pudo marcar versiones anteriores", error.code);
+    .select("id")
+    .eq("estado", "procesando")
+    .lt("subido_en", limite)
+    .order("subido_en")
+    .limit(20);
+
+  const resumen: ResumenReproceso = { revisadas: 0, aceptadas: 0, rechazadas: 0, errores: 0 };
+  for (const c of atascadas ?? []) {
+    resumen.revisadas += 1;
+    const r = await procesarCargaPorId(admin, c.id);
+    if (r.estado === "aceptada") resumen.aceptadas += 1;
+    else if (r.estado === "rechazada") resumen.rechazadas += 1;
+    else resumen.errores += 1;
+  }
+  return resumen;
 }

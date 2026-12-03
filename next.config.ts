@@ -5,8 +5,8 @@ const nextConfig: NextConfig = {
   // renderizan de forma dinámica. Cache Components exigiría envolver cada
   // lectura de sesión en <Suspense>; no aporta valor en este sistema.
   cacheComponents: false,
-  // Los archivos .xlsx llegan por Server Action; el límite por defecto es 1 MB.
-  experimental: { serverActions: { bodySizeLimit: "25mb" } },
+  // Los .xlsx suben directo a Supabase Storage con URL firmada; por las Server
+  // Actions solo viajan datos pequeños (límite por defecto de 1 MB).
   turbopack: {
     rules: {
       "*.css": {

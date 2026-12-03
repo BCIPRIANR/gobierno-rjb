@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/supabase/tipos";
+import type { Database, Json } from "@/lib/supabase/tipos";
 import type { Seccion } from "@/lib/parser/tipos";
 import { calcularKpis, type DefinicionKpi, type HechoAgregable } from "./calcular";
 
@@ -65,7 +65,7 @@ export async function calcularYGuardarKpis(
     valor: r.valor,
     estado: r.estado,
     motivo_nd: r.motivo_nd,
-    insumos: r.insumos,
+    insumos: r.insumos as NonNullable<Json>,
     formula_version: r.formula_version,
     calculado_en: new Date().toISOString(),
   }));

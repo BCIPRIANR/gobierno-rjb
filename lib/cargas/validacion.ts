@@ -4,6 +4,16 @@ export const LIMITE_BYTES = 20 * 1024 * 1024; // 20 MB
 export const EXTENSION_PERMITIDA = ".xlsx";
 export const MIME_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
+/** Tipos de archivo con revisión automática. Los demás no se pueden cargar todavía. */
+export const TIPOS_CON_REVISION = ["INFORME_MENSUAL", "PAGOS_PROVEEDOR"] as const;
+
+export function tieneRevision(tipo: string): boolean {
+  return (TIPOS_CON_REVISION as readonly string[]).includes(tipo);
+}
+
+/** Minutos tras los cuales una carga en `procesando` se considera atascada y se puede reintentar. */
+export const MINUTOS_ATASCADA = 15;
+
 /** Campos del formulario de carga (el archivo se valida aparte). */
 export const esquemaCarga = z.object({
   empresa_id: z.string().uuid("Elige una empresa."),
@@ -19,6 +29,18 @@ export const esquemaCarga = z.object({
 });
 
 export type DatosCarga = z.infer<typeof esquemaCarga>;
+
+/** Paso 1 de la subida: el servidor valida los datos y emite la URL firmada. */
+export const esquemaPreparacion = esquemaCarga.extend({
+  nombre_archivo: z.string().min(1, "Adjunta el archivo .xlsx que quieres cargar.").max(255),
+  tamano: z.number().int().positive("Adjunta el archivo .xlsx que quieres cargar."),
+});
+
+/** Paso 2: el archivo ya está en Storage; se registra y se revisa. */
+export const esquemaRegistro = esquemaCarga.extend({
+  id: z.string().uuid(),
+  nombre_archivo: z.string().min(1).max(255),
+});
 
 export type ResultadoValidacion = { ok: true } | { ok: false; error: string };
 
@@ -43,11 +65,15 @@ export function validarArchivoXlsx(archivo: { nombre: string; tamano: number }):
   return { ok: true };
 }
 
+/** Un .xlsx es un ZIP: empieza por "PK\x03\x04". Evita procesar archivos renombrados. */
+export function esFirmaXlsx(contenido: Uint8Array): boolean {
+  return contenido.length > 4 && contenido[0] === 0x50 && contenido[1] === 0x4b && contenido[2] === 0x03 && contenido[3] === 0x04;
+}
+
 /** Ruta en el bucket `cargas`: {empresa_id}/{periodo}/{uuid}.xlsx */
 export function rutaStorage(empresaId: string, periodo: string, uuid: string): string {
   return `${empresaId}/${periodo}/${uuid}${EXTENSION_PERMITIDA}`;
 }
-
 
 /** Mes anterior al actual en formato YYYY-MM (valor por defecto del formulario). */
 export function mesAnterior(hoy: Date = new Date()): string {

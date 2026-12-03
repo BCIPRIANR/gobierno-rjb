@@ -1,17 +1,34 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
-import { validarArchivoXlsx } from "@/lib/cargas/validacion";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { crearClienteNavegador } from "@/lib/supabase/client";
+import { MIME_XLSX, tieneRevision, validarArchivoXlsx } from "@/lib/cargas/validacion";
 import { formatearTamano } from "@/lib/formato";
-import { subirArchivo, type EstadoSubida } from "./acciones";
+import { consultarEstadoCarga, prepararCarga, registrarCarga, type EstadoSubida } from "./acciones";
 
 export type EmpresaOpcion = { id: string; nombre: string; es_demo: boolean };
 export type TipoOpcion = { codigo: string; nombre: string; periodicidad: "mensual" | "anual"; obligatorio: boolean };
 
+type Fase = "inactivo" | "preparando" | "subiendo" | "registrando" | "revisando";
+
+const TEXTO_FASE: Record<Fase, string> = {
+  inactivo: "Subir archivo",
+  preparando: "Preparando…",
+  subiendo: "Subiendo archivo…",
+  registrando: "Registrando…",
+  revisando: "Revisando el archivo…",
+};
+
+/** Cada cuánto se consulta el estado y cuánto tiempo como máximo (2 s × 90 = 3 min). */
+const INTERVALO_MS = 2000;
+const MAX_CONSULTAS = 90;
+
 const estadoInicial: EstadoSubida = { tipo: null, mensaje: null };
 
-const claseCampo =
-  "campo";
+function esperar(ms: number) {
+  return new Promise((r) => setTimeout(r, ms));
+}
 
 export function FormularioCarga({
   empresas,
@@ -22,20 +39,16 @@ export function FormularioCarga({
   tipos: TipoOpcion[];
   mesPorDefecto: string;
 }) {
+  const router = useRouter();
   const [archivo, setArchivo] = useState<{ nombre: string; tamano: number } | null>(null);
   const [errorArchivo, setErrorArchivo] = useState<string | null>(null);
+  const [fase, setFase] = useState<Fase>("inactivo");
+  const [estado, setEstado] = useState<EstadoSubida>(estadoInicial);
   const formRef = useRef<HTMLFormElement>(null);
 
-  const [estado, accion, enviando] = useActionState(async (anterior: EstadoSubida, datos: FormData) => {
-    const resultado = await subirArchivo(anterior, datos);
-    if (resultado.tipo === "exito") {
-      // Limpia el formulario tras una carga exitosa (fuera de un efecto).
-      formRef.current?.reset();
-      setArchivo(null);
-      setErrorArchivo(null);
-    }
-    return resultado;
-  }, estadoInicial);
+  const enviando = fase !== "inactivo";
+  const sinEmpresas = empresas.length === 0;
+  const tipoPorDefecto = tipos.find((t) => tieneRevision(t.codigo))?.codigo ?? "";
 
   function alElegirArchivo(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -49,13 +62,83 @@ export function FormularioCarga({
     setErrorArchivo(r.ok ? null : r.error);
   }
 
-  const sinEmpresas = empresas.length === 0;
+  /**
+   * 1) el servidor valida y firma la subida · 2) el navegador sube directo a Storage ·
+   * 3) el servidor registra la carga y la revisa · 4) se consulta el estado hasta que termine.
+   */
+  async function enviar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const datos = new FormData(form);
+    const f = datos.get("archivo");
+    if (!(f instanceof File) || f.size === 0) {
+      setEstado({ tipo: "error", mensaje: "Adjunta el archivo .xlsx que quieres cargar." });
+      return;
+    }
+    const campos = {
+      empresa_id: String(datos.get("empresa_id") ?? ""),
+      tipo_archivo: String(datos.get("tipo_archivo") ?? ""),
+      periodo: String(datos.get("periodo") ?? ""),
+      caracter: String(datos.get("caracter") ?? ""),
+    };
+
+    setEstado(estadoInicial);
+    setFase("preparando");
+    try {
+      const prep = await prepararCarga({ ...campos, nombre_archivo: f.name, tamano: f.size });
+      if (!prep.ok) {
+        setEstado({ tipo: "error", mensaje: prep.error });
+        return;
+      }
+
+      setFase("subiendo");
+      const { error: errorSubida } = await crearClienteNavegador()
+        .storage.from("cargas")
+        .uploadToSignedUrl(prep.ruta, prep.token, f, { contentType: MIME_XLSX, upsert: false });
+      if (errorSubida) {
+        setEstado({ tipo: "error", mensaje: "No se pudo subir el archivo. Revisa tu conexión e intenta de nuevo." });
+        return;
+      }
+
+      setFase("registrando");
+      const registro = await registrarCarga({ ...campos, id: prep.id, nombre_archivo: f.name });
+      setEstado(registro);
+      if (registro.tipo !== "exito") return;
+
+      form.reset();
+      setArchivo(null);
+      setErrorArchivo(null);
+
+      setFase("revisando");
+      for (let i = 0; i < MAX_CONSULTAS; i += 1) {
+        await esperar(INTERVALO_MS);
+        const r = await consultarEstadoCarga(prep.id);
+        if (r.estado === "procesando") continue;
+        if (r.estado === "error") {
+          setEstado({ tipo: "error", mensaje: r.mensaje });
+        } else {
+          setEstado({ tipo: r.tipo, mensaje: r.mensaje });
+        }
+        router.refresh();
+        return;
+      }
+      setEstado({
+        tipo: "exito",
+        mensaje: "El archivo quedó registrado y sigue en revisión. El resultado aparecerá en el historial.",
+      });
+      router.refresh();
+    } catch {
+      setEstado({ tipo: "error", mensaje: "Ocurrió un error inesperado. Intenta de nuevo en un momento." });
+    } finally {
+      setFase("inactivo");
+    }
+  }
 
   return (
-    <form ref={formRef} action={accion} className="flex flex-col gap-4" noValidate>
+    <form ref={formRef} onSubmit={enviar} className="flex flex-col gap-4" noValidate>
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-medium text-navy">Empresa</span>
-        <select name="empresa_id" required className={claseCampo} defaultValue={empresas.length === 1 ? empresas[0].id : ""}>
+        <select name="empresa_id" required className="campo" defaultValue={empresas.length === 1 ? empresas[0].id : ""}>
           {empresas.length !== 1 ? <option value="">Elige una empresa</option> : null}
           {empresas.map((e) => (
             <option key={e.id} value={e.id}>
@@ -68,20 +151,23 @@ export function FormularioCarga({
 
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-medium text-navy">Tipo de archivo</span>
-        <select name="tipo_archivo" required className={claseCampo} defaultValue={tipos[0]?.codigo ?? ""}>
-          {tipos.map((t) => (
-            <option key={t.codigo} value={t.codigo}>
-              {t.nombre}
-              {t.obligatorio ? "" : " (opcional)"}
-            </option>
-          ))}
+        <select name="tipo_archivo" required className="campo" defaultValue={tipoPorDefecto}>
+          {tipos.map((t) => {
+            const disponible = tieneRevision(t.codigo);
+            return (
+              <option key={t.codigo} value={t.codigo} disabled={!disponible}>
+                {t.nombre}
+                {!disponible ? " (próximamente)" : t.obligatorio ? "" : " (opcional)"}
+              </option>
+            );
+          })}
         </select>
       </label>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-navy">Periodo</span>
-          <input name="periodo" type="month" required defaultValue={mesPorDefecto} className={claseCampo} />
+          <input name="periodo" type="month" required defaultValue={mesPorDefecto} className="campo" />
           <span className="text-xs text-gris-texto">Mes al que corresponden los datos.</span>
         </label>
 
@@ -132,13 +218,12 @@ export function FormularioCarga({
         </p>
       ) : null}
 
-      <button
-        type="submit"
-        disabled={enviando || sinEmpresas || Boolean(errorArchivo)}
-        className="boton boton-primario h-11 text-base"
-      >
-        {enviando ? "Subiendo…" : "Subir archivo"}
+      <button type="submit" disabled={enviando || sinEmpresas || Boolean(errorArchivo)} className="boton boton-primario h-11 text-base">
+        {TEXTO_FASE[fase]}
       </button>
+      {fase === "revisando" ? (
+        <p className="text-xs text-gris-texto">La revisión puede tardar hasta un minuto. Puedes esperar aquí o volver más tarde al historial.</p>
+      ) : null}
 
       {sinEmpresas ? (
         <p className="text-sm text-gris-texto">No tienes empresas asignadas. Pide al administrador que te asigne una.</p>

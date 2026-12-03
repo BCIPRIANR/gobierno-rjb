@@ -110,13 +110,13 @@ export async function generarInformeJunta(
   const resumenIa = redaccion.ok
     ? [redaccion.redaccion.resumen.ventas, redaccion.redaccion.resumen.rentabilidad, redaccion.redaccion.resumen.caja_cartera].join("\n")
     : null;
-  const alertasIa: Json = redaccion.ok ? redaccion.redaccion.alertas : [];
+  const alertasIa: NonNullable<Json> = redaccion.ok ? redaccion.redaccion.alertas : [];
 
   const fila = {
     empresa_id: p.empresaId,
     periodo: p.periodo,
     estado: "borrador" as const,
-    datos: datos as unknown as Json,
+    datos: datos as unknown as NonNullable<Json>,
     resumen_ia: resumenIa,
     alertas_ia: alertasIa,
     modelo_ia: redaccion.ok ? redaccion.modelo : null,

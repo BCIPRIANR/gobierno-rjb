@@ -138,7 +138,7 @@ export async function responderChat(p: {
       canal: "web",
       rol: "assistant",
       contenido: texto,
-      metadatos: { modelo, herramientas: herramientasUsadas } as Json,
+      metadatos: { modelo, herramientas: herramientasUsadas } as NonNullable<Json>,
     });
 
     return { ok: true, respuesta: texto, herramientas: herramientasUsadas, modelo };

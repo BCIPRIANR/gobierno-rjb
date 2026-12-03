@@ -31,6 +31,17 @@ define KPI, fórmulas, metas y umbrales; eso se guarda como configuración (`kpi
 - Los checks automáticos son el filtro: archivo que no pasa → `rechazada` con motivo claro; pasa → `aceptada`.
 - El contador marca `caracter`: `preliminar` o `definitivo`. El Founder ve la etiqueta.
 - Re-subir crea una versión nueva; la anterior queda con `vigente = false`. Nada se borra.
+- Flujo de subida (el archivo no pasa por el servidor de la app; Vercel limita el cuerpo a 4,5 MB):
+  1. `prepararCarga` valida campos y permiso y emite URL firmada de Storage.
+  2. El navegador sube directo a Storage (`uploadToSignedUrl`); el bucket exige .xlsx y máximo 20 MB.
+  3. `registrarCarga` descarga el objeto, calcula el hash, llama a `registrar_carga` (versión asignada
+     en la base) y lanza la revisión con `after()`; el formulario consulta el estado hasta que termine.
+  4. `aceptar_carga` (función SQL, una transacción): borra hechos previos de la carga, crea terceros,
+     inserta hechos, retira la vigencia anterior y marca `aceptada`. KPI, avisos e informe van después
+     y se pueden repetir. Cargas en `procesando` > 15 min: botón "Reintentar revisión" y reproceso en el
+     cron diario (`procesarCargaPorId` valida el hash antes de procesar).
+- Solo se pueden cargar tipos con revisión automática (`TIPOS_CON_REVISION`); los demás salen
+  deshabilitados en el formulario hasta tener su spec.
 
 ## Informe mensual para la Junta Directiva (feedback del analista, sept. 2026)
 Entregable principal del sistema: **2 páginas por empresa + 1 de resumen del Grupo**, legible en 5 minutos.
@@ -166,6 +177,8 @@ Hechos (bloques 1–6): login + roles, portal de carga con versionado, parser IN
 KPI y Dashboard de Gestión, semáforo de cargas y avisos WhatsApp/correo, chat IA con sugerencias.
 Bloque 7: informe de Junta por empresa (resumen y alertas por IA, tablero con semáforo, bloques del
 gerente, aprobación, imprimible) + resumen del Grupo. Archivo PROVEEDORES (`PAGOS_PROVEEDOR`): parser,
-checks y alerta ±20% vs promedio de 6 meses en /gestion. Pendiente con el analista: formato del mes
+checks y alerta ±20% vs promedio de 6 meses en /gestion. Auditoría técnica (docs/auditoria): H1–H4
+atendidos (subida directa a Storage, aceptación transaccional, reproceso de cargas atascadas, versión
+asignada en la base). Pendiente con el analista: formato del mes
 con liquidez mínima y cartera por edades, metas reales (hoy solo hay metas de demostración en Empresa Demo).
 Fuera del demo: MFA obligatorio, tableros anuales, pruebas de penetración, despliegue a las 7 empresas.

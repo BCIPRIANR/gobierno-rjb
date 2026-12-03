@@ -7,6 +7,7 @@ export type AccionAuditoria =
   | "login"
   | "logout"
   | "subir_carga"
+  | "procesar_carga"
   | "ver_tablero"
   | "consulta_chat"
   | "cambio_configuracion"

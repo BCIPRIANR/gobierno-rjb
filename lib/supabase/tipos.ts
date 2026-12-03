@@ -43,16 +43,17 @@ export type Database = {
         Row: {
           accion: string
           creado_en: string
-          detalle: Json
+          detalle: NonNullable<Json>
           entidad: string | null
           entidad_id: string | null
           id: number
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           accion: string
           creado_en?: string
-          detalle?: Json
+          detalle?: NonNullable<Json>
           entidad?: string | null
           entidad_id?: string | null
           id?: never
@@ -61,7 +62,7 @@ export type Database = {
         Update: {
           accion?: string
           creado_en?: string
-          detalle?: Json
+          detalle?: NonNullable<Json>
           entidad?: string | null
           entidad_id?: string | null
           id?: never
@@ -79,7 +80,7 @@ export type Database = {
           motivo_rechazo: string | null
           nombre_archivo: string
           periodo: string
-          resultado_checks: Json
+          resultado_checks: NonNullable<Json>
           storage_path: string
           subido_en: string
           subido_por: string
@@ -87,6 +88,7 @@ export type Database = {
           version: number
           vigente: boolean
         }
+        ComputedFields: never
         Insert: {
           caracter?: Database["public"]["Enums"]["caracter_carga"]
           empresa_id: string
@@ -96,7 +98,7 @@ export type Database = {
           motivo_rechazo?: string | null
           nombre_archivo: string
           periodo: string
-          resultado_checks?: Json
+          resultado_checks?: NonNullable<Json>
           storage_path: string
           subido_en?: string
           subido_por: string
@@ -113,7 +115,7 @@ export type Database = {
           motivo_rechazo?: string | null
           nombre_archivo?: string
           periodo?: string
-          resultado_checks?: Json
+          resultado_checks?: NonNullable<Json>
           storage_path?: string
           subido_en?: string
           subido_por?: string
@@ -152,17 +154,18 @@ export type Database = {
           conversacion_id: string
           creado_en: string
           id: number
-          metadatos: Json
+          metadatos: NonNullable<Json>
           rol: string
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           canal?: string
           contenido: string
           conversacion_id: string
           creado_en?: string
           id?: never
-          metadatos?: Json
+          metadatos?: NonNullable<Json>
           rol: string
           usuario_id: string
         }
@@ -172,7 +175,7 @@ export type Database = {
           conversacion_id?: string
           creado_en?: string
           id?: never
-          metadatos?: Json
+          metadatos?: NonNullable<Json>
           rol?: string
           usuario_id?: string
         }
@@ -196,6 +199,7 @@ export type Database = {
           nombre: string
           slug: string
         }
+        ComputedFields: never
         Insert: {
           activa?: boolean
           creado_en?: string
@@ -231,6 +235,7 @@ export type Database = {
           unidad: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           carga_id: string
           columna_origen?: string | null
@@ -293,12 +298,12 @@ export type Database = {
       informes_junta: {
         Row: {
           actualizado_en: string
-          alertas_ia: Json
+          alertas_ia: NonNullable<Json>
           aprobado_en: string | null
           aprobado_por: string | null
           causas_acciones: string | null
           compromisos: string | null
-          datos: Json
+          datos: NonNullable<Json>
           decisiones_junta: string | null
           empresa_id: string
           estado: Database["public"]["Enums"]["estado_informe"]
@@ -310,14 +315,15 @@ export type Database = {
           periodo: string
           resumen_ia: string | null
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
-          alertas_ia?: Json
+          alertas_ia?: NonNullable<Json>
           aprobado_en?: string | null
           aprobado_por?: string | null
           causas_acciones?: string | null
           compromisos?: string | null
-          datos?: Json
+          datos?: NonNullable<Json>
           decisiones_junta?: string | null
           empresa_id: string
           estado?: Database["public"]["Enums"]["estado_informe"]
@@ -331,12 +337,12 @@ export type Database = {
         }
         Update: {
           actualizado_en?: string
-          alertas_ia?: Json
+          alertas_ia?: NonNullable<Json>
           aprobado_en?: string | null
           aprobado_por?: string | null
           causas_acciones?: string | null
           compromisos?: string | null
-          datos?: Json
+          datos?: NonNullable<Json>
           decisiones_junta?: string | null
           empresa_id?: string
           estado?: Database["public"]["Enums"]["estado_informe"]
@@ -387,6 +393,7 @@ export type Database = {
           unidad: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           codigo: string
@@ -424,19 +431,20 @@ export type Database = {
           estado: Database["public"]["Enums"]["estado_dato"]
           formula_version: number
           id: number
-          insumos: Json
+          insumos: NonNullable<Json>
           kpi_codigo: string
           motivo_nd: string | null
           periodo: string
           valor: number | null
         }
+        ComputedFields: never
         Insert: {
           calculado_en?: string
           empresa_id: string
           estado: Database["public"]["Enums"]["estado_dato"]
           formula_version: number
           id?: never
-          insumos?: Json
+          insumos?: NonNullable<Json>
           kpi_codigo: string
           motivo_nd?: string | null
           periodo: string
@@ -448,7 +456,7 @@ export type Database = {
           estado?: Database["public"]["Enums"]["estado_dato"]
           formula_version?: number
           id?: never
-          insumos?: Json
+          insumos?: NonNullable<Json>
           kpi_codigo?: string
           motivo_nd?: string | null
           periodo?: string
@@ -481,6 +489,7 @@ export type Database = {
           periodo: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           aprobada?: boolean
           definida_por?: string | null
@@ -537,6 +546,7 @@ export type Database = {
           id: string
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           asunto?: string | null
           canal: string
@@ -590,6 +600,7 @@ export type Database = {
           rol: Database["public"]["Enums"]["rol_usuario"]
           telefono_whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           creado_en?: string
@@ -618,6 +629,7 @@ export type Database = {
           razon_social: string
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           creado_en?: string
           id?: string
@@ -643,6 +655,7 @@ export type Database = {
           obligatorio: boolean
           periodicidad: Database["public"]["Enums"]["periodicidad"]
         }
+        ComputedFields: never
         Insert: {
           codigo: string
           descripcion?: string | null
@@ -666,6 +679,7 @@ export type Database = {
           empresa_id: string
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           empresa_id: string
           usuario_id: string
@@ -706,17 +720,41 @@ export type Database = {
           tipo: string | null
           valor_total: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
     Functions: {
+      aceptar_carga: {
+        Args: {
+          p_carga: string
+          p_checks: Json
+          p_hechos: Json
+          p_tipo_tercero?: string
+        }
+        Returns: number
+      }
       puede_cargar: {
         Args: { p_empresa: string; p_usuario: string }
         Returns: boolean
       }
       puede_ver_empresa: { Args: { p_empresa: string }; Returns: boolean }
+      registrar_carga: {
+        Args: {
+          p_caracter: Database["public"]["Enums"]["caracter_carga"]
+          p_empresa: string
+          p_hash: string
+          p_id: string
+          p_nombre: string
+          p_periodo: string
+          p_ruta: string
+          p_tipo: string
+          p_usuario: string
+        }
+        Returns: number
+      }
       rol_actual: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["rol_usuario"]
       }
       semaforo_cargas: {
@@ -733,7 +771,7 @@ export type Database = {
           ultima_carga: string
         }[]
       }
-      ve_todo: { Args: never; Returns: boolean }
+      ve_todo: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       caracter_carga: "preliminar" | "definitivo"

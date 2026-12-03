@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  esFirmaXlsx,
   esquemaCarga,
+  esquemaPreparacion,
+  esquemaRegistro,
   LIMITE_BYTES,
   mesAnterior,
   rutaStorage,
+  tieneRevision,
   validarArchivoXlsx,
 } from "@/lib/cargas/validacion";
 import { calcularSha256 } from "@/lib/cargas/hash";
@@ -89,5 +93,33 @@ describe("formato", () => {
   it("formatea tamaños con coma decimal", () => {
     expect(formatearTamano(1.5 * 1024 * 1024)).toBe("1,5 MB");
     expect(formatearTamano(2048)).toBe("2 KB");
+  });
+});
+
+describe("tipos con revisión y firma .xlsx", () => {
+  it("solo INFORME_MENSUAL y PAGOS_PROVEEDOR tienen revisión automática", () => {
+    expect(tieneRevision("INFORME_MENSUAL")).toBe(true);
+    expect(tieneRevision("PAGOS_PROVEEDOR")).toBe(true);
+    expect(tieneRevision("CARTERA_EPS")).toBe(false);
+    expect(tieneRevision("EEFF_ANUAL")).toBe(false);
+  });
+
+  it("reconoce la firma ZIP de un .xlsx y rechaza otros contenidos", () => {
+    expect(esFirmaXlsx(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]))).toBe(true);
+    expect(esFirmaXlsx(new TextEncoder().encode("<html>no soy excel</html>"))).toBe(false);
+    expect(esFirmaXlsx(new Uint8Array([0x50, 0x4b]))).toBe(false);
+  });
+
+  it("esquemaPreparacion exige nombre y tamaño del archivo", () => {
+    expect(esquemaPreparacion.safeParse({ ...base, nombre_archivo: "a.xlsx", tamano: 10 }).success).toBe(true);
+    expect(esquemaPreparacion.safeParse({ ...base, nombre_archivo: "", tamano: 10 }).success).toBe(false);
+    expect(esquemaPreparacion.safeParse({ ...base, nombre_archivo: "a.xlsx", tamano: 0 }).success).toBe(false);
+  });
+
+  it("esquemaRegistro exige el id de la carga preparada", () => {
+    expect(esquemaRegistro.safeParse({ ...base, nombre_archivo: "a.xlsx", id: "no-uuid" }).success).toBe(false);
+    const r = esquemaRegistro.safeParse({ ...base, nombre_archivo: "a.xlsx", id: "0c964ac3-3ec3-4336-8f3d-cc7146c212ee" });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.periodo).toBe("2026-07-01");
   });
 });

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { empresasDelUsuario, requerirRol } from "@/lib/auth";
 import { crearClienteServidor } from "@/lib/supabase/server";
-import { mesAnterior } from "@/lib/cargas/validacion";
+import { mesAnterior, MINUTOS_ATASCADA } from "@/lib/cargas/validacion";
 import { formatearFechaHora, formatearPeriodoCorto } from "@/lib/formato";
 import type { Json } from "@/lib/supabase/tipos";
 import { FormularioCarga, type TipoOpcion } from "./formulario-carga";
+import { ReintentarRevision } from "./reintentar-revision";
 
 export const metadata: Metadata = { title: "Cargas" };
 
@@ -121,6 +122,7 @@ export default async function PaginaCargas() {
                           {c.estado === "rechazada" && c.motivo_rechazo ? (
                             <p className="mt-1 max-w-[320px] text-xs text-rojo">{c.motivo_rechazo}</p>
                           ) : null}
+                          {c.estado === "procesando" ? <ReintentarRevision cargaId={c.id} minutos={MINUTOS_ATASCADA} /> : null}
                           {avisos.length > 0 ? (
                             <details className="mt-1 max-w-[320px] text-xs text-gris-texto">
                               <summary className="cursor-pointer select-none">
