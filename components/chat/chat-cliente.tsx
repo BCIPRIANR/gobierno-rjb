@@ -11,6 +11,8 @@ const NOMBRE_HERRAMIENTA: Record<string, string> = {
   top_conceptos: "top conceptos",
   terceros_compartidos: "cruce de terceros",
   semaforo_cargas: "semáforo",
+  listar_archivos_analisis: "mis carpetas de análisis",
+  leer_archivo_analisis: "lectura de mi archivo (no validado)",
 };
 
 export function ChatCliente({ conversacionId, sugerencias, iaDisponible }: { conversacionId: string; sugerencias: string[]; iaDisponible: boolean }) {
@@ -57,7 +59,8 @@ export function ChatCliente({ conversacionId, sugerencias, iaDisponible }: { con
         {mensajes.length === 0 ? (
           <p className="text-sm text-gris-texto">
             Pregunta por los KPI de una empresa, su tendencia en el año, los mayores deudores, el semáforo de cargas o los terceros que comparten varias empresas.
-            Toda cifra que responda viene de los KPI calculados; si falta un dato, dirá N/D.
+            Toda cifra que responda viene de los KPI calculados; si falta un dato, dirá N/D. Si seleccionas un archivo de tus carpetas, la respuesta se basa en él y
+            empieza con «Análisis sobre archivo subido por ti (no validado por el sistema)».
           </p>
         ) : null}
 
@@ -82,7 +85,7 @@ export function ChatCliente({ conversacionId, sugerencias, iaDisponible }: { con
 
         {enviando ? (
           <div className="flex justify-start">
-            <div className="rounded-lg border border-gris-borde bg-gris-fondo px-3 py-2 text-sm text-gris-texto">Consultando los KPI…</div>
+            <div className="rounded-lg border border-gris-borde bg-gris-fondo px-3 py-2 text-sm text-gris-texto">Consultando…</div>
           </div>
         ) : null}
 

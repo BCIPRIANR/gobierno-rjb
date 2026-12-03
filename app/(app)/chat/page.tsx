@@ -5,7 +5,8 @@ import { crearClienteServidor } from "@/lib/supabase/server";
 import { iaConfigurada } from "@/lib/ia/chat";
 import { sugerirPreguntas } from "@/lib/ia/sugerencias";
 import { periodoDeReporte } from "@/lib/periodos";
-import { ChatCliente } from "@/components/chat/chat-cliente";
+import { listarCarpetas } from "@/lib/chat/carpetas";
+import { ChatConCarpetas } from "@/components/chat/chat-con-carpetas";
 
 export const metadata: Metadata = { title: "Chat" };
 
@@ -29,13 +30,18 @@ export default async function PaginaChat() {
 
   const sugerencias = sugerirPreguntas({ rol: usuario.rol, empresas, ultimoPeriodo, kpisNd, periodoReporte: periodoDeReporte() });
   const disponible = iaConfigurada();
+  // Carpetas de análisis del usuario (RLS: solo las suyas).
+  const carpetas = await listarCarpetas(supabase);
 
   return (
     <div className="flex flex-col gap-4">
       <div>
         <p className="rotulo">Asistente</p>
         <h2 className="mt-1 text-2xl font-semibold tracking-tight text-navy sm:text-3xl">Chat con IA</h2>
-        <p className="mt-1 text-sm text-gris-texto">Responde solo con los KPI calculados de las empresas que puedes ver. Nunca estima: si falta un dato, dice N/D.</p>
+        <p className="mt-1 text-sm text-gris-texto">
+          Responde solo con los KPI calculados de las empresas que puedes ver. Nunca estima: si falta un dato, dice N/D. En «Mis carpetas de análisis» puedes subir
+          tus propios Excel para que la IA los lea; esas respuestas van marcadas como no validadas por el sistema.
+        </p>
       </div>
 
       {!disponible ? (
@@ -44,7 +50,7 @@ export default async function PaginaChat() {
         </p>
       ) : null}
 
-      <ChatCliente conversacionId={randomUUID()} sugerencias={sugerencias} iaDisponible={disponible} />
+      <ChatConCarpetas conversacionId={randomUUID()} sugerencias={sugerencias} iaDisponible={disponible} carpetas={carpetas} />
     </div>
   );
 }
