@@ -37,8 +37,9 @@ export default async function PaginaInformes({ searchParams }: { searchParams: P
   if (empresas.length === 0) {
     return (
       <div className="flex flex-col gap-4">
-        <h2 className="text-2xl font-semibold text-navy">Informe mensual para la Junta</h2>
-        <p className="rounded-lg border border-gris-borde bg-white p-5 text-sm text-gris-texto">No tienes empresas asignadas.</p>
+        <p className="rotulo">Informes</p>
+          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-navy sm:text-3xl">Informe mensual para la Junta</h2>
+        <p className="tarjeta p-5 text-sm text-gris-texto">No tienes empresas asignadas.</p>
       </div>
     );
   }
@@ -76,7 +77,7 @@ export default async function PaginaInformes({ searchParams }: { searchParams: P
       </div>
 
       {!periodo ? (
-        <p className="rounded-lg border border-dashed border-gris-borde bg-white p-5 text-sm text-gris-texto">
+        <p className="tarjeta border-dashed p-5 text-sm text-gris-texto">
           Todavía no hay KPI calculados de {empresa.nombre}. El informe se puede generar cuando se acepte una carga del informe mensual.
         </p>
       ) : (
@@ -89,13 +90,13 @@ export default async function PaginaInformes({ searchParams }: { searchParams: P
           </div>
 
           {!informe || !datos ? (
-            <p className="rounded-lg border border-dashed border-gris-borde bg-white p-5 text-sm text-gris-texto">
+            <p className="tarjeta border-dashed p-5 text-sm text-gris-texto">
               Aún no hay borrador de {empresa.nombre} para {formatearPeriodo(periodo)}. Genera el borrador: el sistema arma el tablero con los KPI calculados y la IA redacta el resumen y las alertas.
             </p>
           ) : (
             <article className="informe flex flex-col gap-6">
               {/* ---------------- Página 1 ---------------- */}
-              <section className="pagina rounded-lg border border-gris-borde bg-white p-6 print:rounded-none print:border-0 print:p-0">
+              <section className="pagina tarjeta p-6 print:rounded-none print:border-0 print:p-0">
                 <header className="flex flex-wrap items-start justify-between gap-4 border-b border-gris-borde pb-4">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gris-texto">Grupo RJB · Informe mensual para la Junta Directiva</p>
@@ -199,7 +200,7 @@ export default async function PaginaInformes({ searchParams }: { searchParams: P
               </section>
 
               {/* ---------------- Página 2 ---------------- */}
-              <section className="pagina rounded-lg border border-gris-borde bg-white p-6 print:rounded-none print:border-0 print:p-0">
+              <section className="pagina tarjeta p-6 print:rounded-none print:border-0 print:p-0">
                 <Seccion numero={3} titulo="¿El recaudo alcanzó para operar?" etiqueta="Automático">
                   <div className="grid gap-3 sm:grid-cols-3">
                     <Celda titulo="Recaudo del mes" valor={datos.caja.recaudo.texto} />

@@ -23,6 +23,14 @@ const ORDEN_KPI = [
 
 const MES_CORTO = ["", "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
+/** Bloques del tablero, en el mismo orden que el informe de Junta. */
+const GRUPOS: { titulo: string; codigos: string[] }[] = [
+  { titulo: "Ventas y rentabilidad", codigos: ["ingresos", "costos_gastos", "excedente", "pct_costos_ingresos"] },
+  { titulo: "Caja", codigos: ["recaudo_total", "eficiencia_recaudo", "pagos", "flujo_neto"] },
+  { titulo: "Cartera", codigos: ["cartera_total", "var_cartera", "concentracion_top5"] },
+  { titulo: "Personal", codigos: ["personal_ingresos", "personal_retiros"] },
+];
+
 function leerCargaId(insumos: Json): string | null {
   if (insumos && typeof insumos === "object" && !Array.isArray(insumos)) {
     const v = (insumos as Record<string, Json | undefined>).carga_id;
@@ -62,21 +70,19 @@ export default async function PaginaGestion({ searchParams }: PageProps<"/gestio
 
   const encabezado = (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-semibold text-navy">Dashboard de Gestión</h2>
-          <p className="mt-1 text-sm text-gris-texto">
+          <p className="rotulo">Dashboard de Gestión</p>
+          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-navy sm:text-3xl">
             {empresa.nombre}
-            {periodo ? ` · ${formatearPeriodo(periodo)}` : ""}
-          </p>
+            {periodo ? <span className="text-gris-suave"> · {formatearPeriodo(periodo)}</span> : null}
+          </h2>
+          {empresa.es_demo ? <span className="chip chip-turquesa mt-2">Datos de demostración</span> : null}
         </div>
-        <FiltrosGestion empresas={empresas} empresaSlug={empresa.slug} periodos={periodos} periodo={periodo} />
+        <div className="tarjeta px-3 py-2">
+          <FiltrosGestion empresas={empresas} empresaSlug={empresa.slug} periodos={periodos} periodo={periodo} />
+        </div>
       </div>
-      {empresa.es_demo ? (
-        <p className="rounded-md border border-turquesa/40 bg-turquesa/5 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-turquesa">
-          Datos de demostración
-        </p>
-      ) : null}
     </div>
   );
 
@@ -173,36 +179,54 @@ export default async function PaginaGestion({ searchParams }: PageProps<"/gestio
       {encabezado}
 
       {carga ? (
-        <p className="text-xs text-gris-texto">
-          Fuente: {carga.nombre_archivo} (v{carga.version}, periodo {formatearPeriodo(carga.periodo)}), subido el {formatearFechaHora(carga.subido_en)} ·{" "}
-          <span className={`rounded px-1.5 py-0.5 font-semibold uppercase tracking-wide ${carga.caracter === "definitivo" ? "bg-navy/10 text-navy" : "bg-azul/10 text-azul"}`}>
-            {carga.caracter}
+        <div className="flex flex-wrap items-center gap-2 text-xs text-gris-texto">
+          <span className={`chip ${carga.caracter === "definitivo" ? "chip-navy" : "chip-azul"}`}>{carga.caracter}</span>
+          <span>
+            Fuente: {carga.nombre_archivo} · v{carga.version} · periodo {formatearPeriodo(carga.periodo)} · subido el {formatearFechaHora(carga.subido_en)}
           </span>
-        </p>
+        </div>
       ) : null}
 
-      <section aria-label="Indicadores" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {tarjetas.map((t) => (
-          <TarjetaKpi key={t.codigo} d={t} />
-        ))}
-      </section>
+      {GRUPOS.map((g) => {
+        const del = tarjetas.filter((t) => g.codigos.includes(t.codigo));
+        if (del.length === 0) return null;
+        return (
+          <section key={g.titulo} aria-label={g.titulo} className="flex flex-col gap-3">
+            <div className="flex items-baseline gap-3">
+              <h3 className="rotulo">{g.titulo}</h3>
+              <span className="h-px flex-1 bg-gris-borde" aria-hidden />
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {del.map((t) => (
+                <TarjetaKpi key={t.codigo} d={t} />
+              ))}
+            </div>
+          </section>
+        );
+      })}
 
-      <section aria-label="Gráficos" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Grafico titulo="Ingresos vs costos y gastos">
-          <GraficoBarrasPareadas datos={puntos("ingresos", "costos_gastos")} etiquetaA="Ingresos" etiquetaB="Costos y gastos" />
-        </Grafico>
-        <Grafico titulo="Ingresos vs recaudo">
-          <GraficoBarrasPareadas datos={puntos("ingresos", "recaudo_total")} etiquetaA="Ingresos" etiquetaB="Total recaudo" colorB="#179E8F" />
-        </Grafico>
-        <Grafico titulo="Recaudo vs pagos">
-          <GraficoBarrasPareadas datos={puntos("recaudo_total", "pagos")} etiquetaA="Total recaudo" etiquetaB="Pagos" colorA="#179E8F" />
-        </Grafico>
-        <Grafico titulo="Flujo neto de caja operativo">
-          <GraficoBarrasSigno datos={puntos("flujo_neto")} etiqueta="Flujo neto" />
-        </Grafico>
-        <Grafico titulo="Cartera total (saldo al cierre)">
-          <GraficoLinea datos={puntos("cartera_total")} etiqueta="Cartera" />
-        </Grafico>
+      <section aria-label="Gráficos" className="flex flex-col gap-3">
+        <div className="flex items-baseline gap-3">
+          <h3 className="rotulo">Evolución del año</h3>
+          <span className="h-px flex-1 bg-gris-borde" aria-hidden />
+        </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Grafico titulo="Ingresos vs costos y gastos" subtitulo={`COP millones · enero a ${NOMBRE_MES[mesActual]}`}>
+            <GraficoBarrasPareadas datos={puntos("ingresos", "costos_gastos")} etiquetaA="Ingresos" etiquetaB="Costos y gastos" />
+          </Grafico>
+          <Grafico titulo="Ingresos vs recaudo" subtitulo="Lo facturado frente a lo efectivamente cobrado">
+            <GraficoBarrasPareadas datos={puntos("ingresos", "recaudo_total")} etiquetaA="Ingresos" etiquetaB="Total recaudo" colorB="#179E8F" />
+          </Grafico>
+          <Grafico titulo="Recaudo vs pagos" subtitulo="Entradas y salidas de caja del mes">
+            <GraficoBarrasPareadas datos={puntos("recaudo_total", "pagos")} etiquetaA="Total recaudo" etiquetaB="Pagos" colorA="#179E8F" colorB="#0A2342" />
+          </Grafico>
+          <Grafico titulo="Flujo neto de caja operativo" subtitulo="Recaudo − pagos · en rojo los meses negativos">
+            <GraficoBarrasSigno datos={puntos("flujo_neto")} etiqueta="Flujo neto" />
+          </Grafico>
+          <Grafico titulo="Cartera total" subtitulo="Saldo al cierre de cada mes">
+            <GraficoLinea datos={puntos("cartera_total")} etiqueta="Cartera" />
+          </Grafico>
+        </div>
       </section>
 
       <section aria-label="Top 5" className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -221,10 +245,11 @@ export default async function PaginaGestion({ searchParams }: PageProps<"/gestio
   );
 }
 
-function Grafico({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+function Grafico({ titulo, subtitulo, children }: { titulo: string; subtitulo?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-lg border border-gris-borde bg-white p-4">
-      <h3 className="mb-2 text-sm font-semibold text-navy">{titulo}</h3>
+    <section className="tarjeta p-4 sm:p-5">
+      <h3 className="text-sm font-semibold text-navy">{titulo}</h3>
+      {subtitulo ? <p className="mb-2 text-xs text-gris-suave">{subtitulo}</p> : <div className="mb-2" />}
       {children}
     </section>
   );

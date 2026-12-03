@@ -10,7 +10,7 @@ export function SelectorMesRuta({ periodos, periodo, ruta }: { periodos: string[
     <label className="flex flex-col gap-1">
       <span className="text-xs font-medium uppercase tracking-wide text-gris-texto">Mes</span>
       <select
-        className="h-10 rounded-md border border-gris-borde bg-white px-3 text-sm text-navy outline-none focus:border-azul focus:ring-2 focus:ring-azul/20"
+        className="campo h-10 text-sm"
         value={periodo}
         onChange={(e) => router.push(`${ruta}?mes=${e.target.value.slice(0, 7)}`)}
       >

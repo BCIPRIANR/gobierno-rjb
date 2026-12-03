@@ -32,8 +32,8 @@ export function BotonGenerar({ empresaId, periodo, existe }: { empresaId: string
         disabled={enviando}
         className={
           existe
-            ? "h-10 rounded-md border border-gris-borde bg-white px-4 text-sm font-medium text-navy transition hover:bg-gris-fondo disabled:opacity-60"
-            : "h-10 rounded-md bg-azul px-4 text-sm font-semibold text-white transition hover:bg-navy disabled:opacity-60"
+            ? "boton boton-secundario"
+            : "boton boton-primario"
         }
       >
         {enviando ? "Generando…" : existe ? "Regenerar borrador" : "Generar borrador"}
@@ -83,7 +83,7 @@ export function BloquesGerente({
       ))}
       {!aprobado ? (
         <div className="flex flex-wrap items-center gap-3 print:hidden">
-          <button type="submit" disabled={enviando} className="h-10 rounded-md bg-azul px-4 text-sm font-semibold text-white transition hover:bg-navy disabled:opacity-60">
+          <button type="submit" disabled={enviando} className="boton boton-primario">
             {enviando ? "Guardando…" : "Guardar bloques"}
           </button>
           <Mensaje estado={estado} />
@@ -104,7 +104,7 @@ export function BotonAprobar({ informeId }: { informeId: string }) {
         onClick={(e) => {
           if (!window.confirm("Al aprobar, el informe queda cerrado: no se podrá editar ni regenerar. ¿Continuar?")) e.preventDefault();
         }}
-        className="h-10 rounded-md border border-turquesa bg-white px-4 text-sm font-semibold text-turquesa transition hover:bg-turquesa/5 disabled:opacity-60"
+        className="boton boton-acento"
       >
         {enviando ? "Aprobando…" : "Aprobar informe"}
       </button>
@@ -118,7 +118,7 @@ export function BotonImprimir() {
     <button
       type="button"
       onClick={() => window.print()}
-      className="h-10 rounded-md border border-gris-borde bg-white px-4 text-sm font-medium text-navy transition hover:bg-gris-fondo print:hidden"
+      className="boton boton-secundario print:hidden"
     >
       Imprimir / PDF
     </button>

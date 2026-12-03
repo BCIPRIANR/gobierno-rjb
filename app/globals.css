@@ -1,15 +1,27 @@
 @import "tailwindcss";
 
-/* Paleta del Grupo RJB (ver CLAUDE.md › Diseño). El rojo solo para alertas. */
+/* ---------------------------------------------------------------------------
+   Paleta del Grupo RJB (ver CLAUDE.md › Diseño). El rojo solo para alertas.
+   --------------------------------------------------------------------------- */
 @theme {
   --color-navy: #0a2342;
+  --color-navy-800: #12315c;
   --color-azul: #0b5cad;
+  --color-azul-50: #eaf2fb;
   --color-turquesa: #179e8f;
+  --color-turquesa-50: #e6f5f2;
+  --color-ambar: #c98a00;
+  --color-ambar-50: #fdf4e0;
   --color-rojo: #c93a3a;
-  --color-gris-fondo: #f3f5f8;
+  --color-rojo-50: #fbeaea;
+  --color-gris-fondo: #f4f6f9;
   --color-gris-texto: #5b6573;
-  --color-gris-borde: #dfe3e8;
+  --color-gris-suave: #8b94a1;
+  --color-gris-borde: #e3e7ec;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --shadow-tarjeta: 0 1px 2px rgba(10, 35, 66, 0.04), 0 1px 3px rgba(10, 35, 66, 0.06);
+  --shadow-tarjeta-hover: 0 4px 14px rgba(10, 35, 66, 0.1);
+  --radius-tarjeta: 14px;
 }
 
 html {
@@ -22,10 +34,182 @@ body {
   font-family: var(--font-sans);
   /* Cifras tabulares: las columnas de números quedan alineadas. */
   font-feature-settings: "tnum" 1, "cv11" 1;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Informe de Junta: impresión a PDF (2 páginas por empresa). */
+/* ---------------------------------------------------------------------------
+   Piezas reutilizables
+   --------------------------------------------------------------------------- */
+@layer components {
+  /* Superficie blanca con borde fino y sombra suave. */
+  .tarjeta {
+    background: #fff;
+    border: 1px solid var(--color-gris-borde);
+    border-radius: var(--radius-tarjeta);
+    box-shadow: var(--shadow-tarjeta);
+  }
+  .tarjeta-interactiva {
+    transition: box-shadow 160ms ease, transform 160ms ease;
+  }
+  .tarjeta-interactiva:hover {
+    box-shadow: var(--shadow-tarjeta-hover);
+  }
+
+  /* Título pequeño en mayúsculas para secciones y etiquetas. */
+  .rotulo {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-gris-suave);
+  }
+
+  /* Cifra grande de KPI. */
+  .cifra {
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+    color: var(--color-navy);
+  }
+
+  /* Chips de estado. */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 999px;
+    padding: 0.15rem 0.6rem;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  .chip-azul {
+    background: var(--color-azul-50);
+    color: var(--color-azul);
+  }
+  .chip-turquesa {
+    background: var(--color-turquesa-50);
+    color: var(--color-turquesa);
+  }
+  .chip-ambar {
+    background: var(--color-ambar-50);
+    color: var(--color-ambar);
+  }
+  .chip-rojo {
+    background: var(--color-rojo-50);
+    color: var(--color-rojo);
+  }
+  .chip-gris {
+    background: var(--color-gris-fondo);
+    color: var(--color-gris-texto);
+  }
+  .chip-navy {
+    background: var(--color-navy);
+    color: #fff;
+  }
+
+  /* Campos de formulario. */
+  .campo {
+    height: 2.75rem;
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid var(--color-gris-borde);
+    background: #fff;
+    padding: 0 0.85rem;
+    font-size: 0.95rem;
+    color: var(--color-navy);
+    outline: none;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+  }
+  .campo:focus {
+    border-color: var(--color-azul);
+    box-shadow: 0 0 0 3px rgba(11, 92, 173, 0.15);
+  }
+  .campo:disabled {
+    background: var(--color-gris-fondo);
+    color: var(--color-gris-texto);
+  }
+
+  /* Botones. */
+  .boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    height: 2.5rem;
+    border-radius: 10px;
+    padding: 0 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+  }
+  .boton:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  .boton-primario {
+    background: var(--color-azul);
+    color: #fff;
+    box-shadow: 0 1px 2px rgba(11, 92, 173, 0.3);
+  }
+  .boton-primario:hover:not(:disabled) {
+    background: var(--color-navy);
+  }
+  .boton-secundario {
+    background: #fff;
+    color: var(--color-navy);
+    border: 1px solid var(--color-gris-borde);
+  }
+  .boton-secundario:hover:not(:disabled) {
+    background: var(--color-gris-fondo);
+  }
+  .boton-acento {
+    background: #fff;
+    color: var(--color-turquesa);
+    border: 1px solid var(--color-turquesa);
+  }
+  .boton-acento:hover:not(:disabled) {
+    background: var(--color-turquesa-50);
+  }
+
+  /* Tablas de datos. */
+  .tabla {
+    width: 100%;
+    font-size: 0.875rem;
+  }
+  .tabla thead th {
+    padding: 0.5rem 0.6rem;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-gris-suave);
+    border-bottom: 1px solid var(--color-gris-borde);
+  }
+  .tabla tbody td {
+    padding: 0.6rem 0.6rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-gris-borde) 70%, transparent);
+    vertical-align: top;
+  }
+  .tabla tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .tabla tbody tr:hover td {
+    background: color-mix(in srgb, var(--color-gris-fondo) 60%, transparent);
+  }
+  .tabla .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Informe de Junta: impresión a PDF (2 páginas por empresa).
+   --------------------------------------------------------------------------- */
 @media print {
   @page {
     size: A4;
@@ -42,6 +226,9 @@ body {
   main {
     max-width: none !important;
     padding: 0 !important;
+  }
+  .tarjeta {
+    box-shadow: none;
   }
   .informe .pagina {
     break-after: page;

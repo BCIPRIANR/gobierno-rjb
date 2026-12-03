@@ -57,21 +57,22 @@ export default async function PaginaCargas() {
   return (
     <div className="flex flex-col gap-6">
       <section>
-        <h2 className="text-2xl font-semibold text-navy">Portal de carga</h2>
+        <p className="rotulo">Cargas</p>
+        <h2 className="mt-1 text-2xl font-semibold tracking-tight text-navy sm:text-3xl">Portal de carga</h2>
         <p className="mt-1 text-sm text-gris-texto">
           Sube el archivo del mes. El sistema lo revisa automáticamente y te dice si quedó aceptado o qué corregir.
         </p>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
-        <section className="rounded-lg border border-gris-borde bg-white p-5">
+        <section className="tarjeta p-5">
           <h3 className="text-base font-semibold text-navy">Nuevo archivo</h3>
           <div className="mt-4">
             <FormularioCarga empresas={empresas} tipos={tipos} mesPorDefecto={mesAnterior()} />
           </div>
         </section>
 
-        <section className="rounded-lg border border-gris-borde bg-white p-5">
+        <section className="tarjeta p-5">
           <h3 className="text-base font-semibold text-navy">Historial</h3>
           {cargas.length === 0 ? (
             <p className="mt-2 text-sm text-gris-texto">Aún no hay cargas. La primera aparecerá aquí con su estado.</p>

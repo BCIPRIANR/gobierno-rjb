@@ -74,21 +74,24 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/inicio"
 
       <section className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-semibold text-navy">Hola, {usuario.nombre}</h2>
+          <p className="rotulo">Inicio</p>
+          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-navy sm:text-3xl">Hola, {usuario.nombre}</h2>
           <p className="mt-1 text-sm text-gris-texto">Entraste como {NOMBRE_ROL[usuario.rol]}.</p>
         </div>
-        <SelectorMes periodos={periodos} periodo={periodo} />
+        <div className="tarjeta px-3 py-2">
+          <SelectorMes periodos={periodos} periodo={periodo} />
+        </div>
       </section>
 
-      <section className="rounded-lg border border-gris-borde bg-white p-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <section className="tarjeta p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-base font-semibold text-navy">Semáforo de cargas · {formatearPeriodo(periodo)}</h3>
           {filas.length > 0 ? (
-            <p className="text-xs text-gris-texto">
-              <span className="font-semibold text-turquesa">{conteo.cargado}</span> cargadas ·{" "}
-              <span className="font-semibold text-azul">{conteo.pendiente}</span> pendientes ·{" "}
-              <span className={`font-semibold ${conteo.atrasado > 0 ? "text-rojo" : "text-gris-texto"}`}>{conteo.atrasado}</span> atrasadas
-            </p>
+            <div className="flex flex-wrap gap-1.5">
+              <span className="chip chip-turquesa">{conteo.cargado} cargadas</span>
+              <span className="chip chip-azul">{conteo.pendiente} pendientes</span>
+              <span className={`chip ${conteo.atrasado > 0 ? "chip-rojo" : "chip-gris"}`}>{conteo.atrasado} atrasadas</span>
+            </div>
           ) : null}
         </div>
 
@@ -132,7 +135,7 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/inicio"
         ) : null}
       </section>
 
-      <section className="rounded-lg border border-gris-borde bg-white p-5">
+      <section className="tarjeta p-5">
         <h3 className="text-base font-semibold text-navy">Avisos recientes</h3>
         {avisos.length === 0 ? (
           <p className="mt-2 text-sm text-gris-texto">Aún no se ha enviado ningún aviso.</p>

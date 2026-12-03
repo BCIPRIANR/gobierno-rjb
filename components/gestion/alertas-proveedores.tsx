@@ -26,7 +26,7 @@ export async function AlertasProveedores({ empresaId, periodo }: { empresaId: st
   const carga = cargas?.[0];
 
   return (
-    <section className="rounded-lg border border-gris-borde bg-white p-4">
+    <section className="tarjeta p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-sm font-semibold text-navy">Alerta de facturación de proveedores · {formatearPeriodo(periodo)}</h3>
         <span className="text-[11px] text-gris-texto">Mes en revisión vs promedio de los 6 meses previos · umbral ±20%</span>

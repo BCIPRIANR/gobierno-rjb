@@ -31,12 +31,14 @@ export type DatosTarjeta = {
   mesActual: number;
 };
 
-const ETIQUETA_ESTADO: Record<EstadoDato, { texto: string; clase: string }> = {
-  real: { texto: "Real", clase: "bg-azul/10 text-azul" },
-  calculado: { texto: "Calculado", clase: "bg-turquesa/10 text-turquesa" },
-  meta: { texto: "Meta", clase: "bg-navy/10 text-navy" },
-  nd: { texto: "N/D", clase: "bg-gris-fondo text-gris-texto" },
+const CHIP_ESTADO: Record<EstadoDato, { texto: string; clase: string }> = {
+  real: { texto: "Real", clase: "chip chip-azul" },
+  calculado: { texto: "Calculado", clase: "chip chip-turquesa" },
+  meta: { texto: "Meta", clase: "chip chip-navy" },
+  nd: { texto: "N/D", clase: "chip chip-gris" },
 };
+
+const UNIDAD_TEXTO: Record<UnidadKpi, string> = { cop: "COP millones", pct: "porcentaje", x: "veces", dias: "días", personas: "personas" };
 
 /** Mejora / deterioro según el sentido del KPI. El rojo solo marca deterioro. */
 function claseVariacion(valor: number, sentido: Sentido): string {
@@ -58,46 +60,69 @@ function textoVariacion(v: Variacion, unidad: UnidadKpi): string {
   }
 }
 
+function flecha(v: Variacion): string {
+  if (v.tipo === "nd" || v.valor === 0) return "";
+  return v.valor > 0 ? "▲ " : "▼ ";
+}
+
 export function TarjetaKpi({ d }: { d: DatosTarjeta }) {
-  const estado = ETIQUETA_ESTADO[d.estado];
+  const chip = CHIP_ESTADO[d.estado];
   const esNd = d.estado === "nd" || d.valor === null;
+  const semaforo = evaluarSemaforo({ codigo: d.codigo, valor: esNd ? null : d.valor, meta: d.meta, sentido: d.sentido });
+  const conSemaforo = semaforo.color === "verde" || semaforo.color === "amarillo" || semaforo.color === "rojo";
 
   return (
-    <article className="flex flex-col gap-2 rounded-lg border border-gris-borde bg-white p-4" title={`${d.definicion} · Fuente: ${d.fuente}`}>
+    <article className="tarjeta tarjeta-interactiva flex flex-col gap-3 p-4 sm:p-5" title={`${d.definicion} · Fuente: ${d.fuente}`}>
       <header className="flex items-start justify-between gap-2">
-        <h3 className="text-sm font-medium text-gris-texto">{d.nombre}</h3>
-        <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${estado.clase}`}>{estado.texto}</span>
+        <div className="min-w-0">
+          <h3 className="truncate text-sm font-medium text-gris-texto">{d.nombre}</h3>
+          <p className="rotulo mt-0.5">{UNIDAD_TEXTO[d.unidad]}</p>
+        </div>
+        <span className={chip.clase}>{chip.texto}</span>
       </header>
 
-      <p className="text-2xl font-semibold tabular-nums text-navy">{esNd ? "N/D" : formatearValorKpi(d.valor as number, d.unidad)}</p>
-
-      {esNd ? (
-        <p className="text-xs text-gris-texto">{d.motivoNd ?? "Sin dato."}</p>
-      ) : (
-        <p className="text-xs text-gris-texto">
-          <span className={`font-semibold tabular-nums ${d.variacion.tipo === "nd" ? "text-gris-texto" : claseVariacion(d.variacion.valor, d.sentido)}`}>
-            {textoVariacion(d.variacion, d.unidad)}
-          </span>{" "}
-          vs mes anterior
-        </p>
-      )}
+      <div>
+        <p className={`cifra ${esNd ? "text-2xl text-gris-suave" : "text-[1.85rem] sm:text-[2rem]"}`}>{esNd ? "N/D" : formatearValorKpi(d.valor as number, d.unidad)}</p>
+        {esNd ? (
+          <p className="mt-2 rounded-lg bg-gris-fondo px-2.5 py-1.5 text-xs leading-snug text-gris-texto">{d.motivoNd ?? "Sin dato."}</p>
+        ) : (
+          <p className="mt-1.5 text-sm">
+            <span className={`font-semibold ${d.variacion.tipo === "nd" ? "text-gris-suave" : claseVariacion(d.variacion.valor, d.sentido)}`}>
+              {flecha(d.variacion)}
+              {textoVariacion(d.variacion, d.unidad)}
+            </span>
+            <span className="text-gris-suave"> vs mes anterior</span>
+          </p>
+        )}
+      </div>
 
       <MiniTendencia serie={d.serie} mesActual={d.mesActual} />
 
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-gris-borde pt-2 text-xs">
-        <dt className="text-gris-texto">Acumulado año</dt>
-        <dd className="text-right tabular-nums text-navy">{textoAcumulado(d.acumulado, d.unidad)}</dd>
-        {d.acumulado.tipo === "suma" ? (
-          <>
-            <dt className="text-gris-texto">Promedio mensual</dt>
-            <dd className="text-right tabular-nums text-navy">{formatearValorKpi(d.acumulado.promedio, d.unidad)}</dd>
-          </>
-        ) : null}
-        <dt className="text-gris-texto">Meta</dt>
-        <dd className="text-right tabular-nums text-navy">{textoMeta(d)}</dd>
-        {semaforoDe(d)}
+      <dl className="grid grid-cols-3 gap-2 border-t border-gris-borde pt-3">
+        <Dato etiqueta="Acumulado" valor={textoAcumulado(d.acumulado, d.unidad)} />
+        <Dato etiqueta="Prom. mensual" valor={d.acumulado.tipo === "suma" ? formatearValorKpi(d.acumulado.promedio, d.unidad) : "—"} />
+        <Dato etiqueta="Meta" valor={textoMeta(d)} />
       </dl>
+
+      {conSemaforo ? (
+        <div className="-mt-1 flex items-center gap-1.5 text-xs text-navy" title={semaforo.motivo}>
+          <PuntoSemaforo color={semaforo.color} />
+          <span className="font-medium">{ESTADO_TEXTO[semaforo.color]}</span>
+          {semaforo.cumplimiento !== null ? <span className="text-gris-suave">· {formatearPorcentaje(semaforo.cumplimiento)} de la meta</span> : null}
+        </div>
+      ) : null}
     </article>
+  );
+}
+
+function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="rotulo truncate">{etiqueta}</dt>
+      <dd className="mt-0.5 truncate text-xs font-semibold text-navy" title={valor}>
+        {valor}
+      </dd>
+    </div>
   );
 }
 
@@ -113,26 +138,7 @@ function textoAcumulado(a: Acumulado, unidad: UnidadKpi): string {
   }
 }
 
-/** Semáforo contra meta (regla del analista). Solo se muestra cuando hay meta o el KPI es rojo por signo. */
-function semaforoDe(d: DatosTarjeta) {
-  const s = evaluarSemaforo({ codigo: d.codigo, valor: d.estado === "nd" ? null : d.valor, meta: d.meta, sentido: d.sentido });
-  if (s.color === "sin_meta" || s.color === "nd" || s.color === "sin_semaforo") return null;
-  return (
-    <>
-      <dt className="text-gris-texto">Semáforo</dt>
-      <dd className="flex items-center justify-end gap-1.5 text-navy" title={s.motivo}>
-        <PuntoSemaforo color={s.color} />
-        {ESTADO_TEXTO[s.color]}
-      </dd>
-    </>
-  );
-}
-
 function textoMeta(d: DatosTarjeta): string {
-  if (d.meta === null) return "Sin meta definida";
-  const meta = formatearValorKpi(d.meta, d.unidad);
-  if (d.valor === null || d.estado === "nd") return meta;
-  if (d.unidad === "pct") return `${meta} (${formatearPuntosPorcentuales(d.valor - d.meta)})`;
-  if (d.meta === 0) return meta;
-  return `${meta} (${formatearPorcentaje(d.valor / d.meta)} de la meta)`;
+  if (d.meta === null) return "Sin meta";
+  return formatearValorKpi(d.meta, d.unidad);
 }

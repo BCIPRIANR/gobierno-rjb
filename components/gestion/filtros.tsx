@@ -6,7 +6,7 @@ import { formatearPeriodo } from "@/lib/formato";
 type Empresa = { slug: string; nombre: string; es_demo: boolean };
 
 const claseSelect =
-  "h-10 rounded-md border border-gris-borde bg-white px-3 text-sm text-navy outline-none focus:border-azul focus:ring-2 focus:ring-azul/20";
+  "campo h-10 text-sm";
 
 export function FiltrosGestion({
   empresas,

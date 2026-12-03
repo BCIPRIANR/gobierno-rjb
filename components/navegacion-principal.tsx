@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ElementoMenu } from "@/lib/navegacion";
 
+/** Pestañas con subrayado; en móvil se desplazan horizontalmente. */
 export function NavegacionPrincipal({ elementos }: { elementos: ElementoMenu[] }) {
   const ruta = usePathname();
 
@@ -18,8 +19,10 @@ export function NavegacionPrincipal({ elementos }: { elementos: ElementoMenu[] }
                 href={el.href}
                 aria-current={activo ? "page" : undefined}
                 className={
-                  "block whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition " +
-                  (activo ? "bg-white/15 text-white" : "text-white/75 hover:bg-white/10 hover:text-white")
+                  "relative block whitespace-nowrap px-3 py-3 text-sm font-medium transition " +
+                  (activo
+                    ? "text-azul after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-azul"
+                    : "text-gris-texto hover:text-navy")
                 }
               >
                 {el.etiqueta}

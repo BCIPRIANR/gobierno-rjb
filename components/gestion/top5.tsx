@@ -5,7 +5,7 @@ export type FilaTop = { concepto: string; valor: number };
 /** Lista de los mayores conceptos de una sección con su participación en el total. */
 export function Top5({ titulo, filas, total, vacio }: { titulo: string; filas: FilaTop[]; total: number; vacio: string }) {
   return (
-    <section className="rounded-lg border border-gris-borde bg-white p-4">
+    <section className="tarjeta p-4">
       <h3 className="text-sm font-semibold text-navy">{titulo}</h3>
       {filas.length === 0 ? (
         <p className="mt-2 text-xs text-gris-texto">{vacio}</p>

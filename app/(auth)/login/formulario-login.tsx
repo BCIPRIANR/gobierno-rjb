@@ -20,7 +20,7 @@ export function FormularioLogin({ siguiente }: { siguiente?: string }) {
           autoComplete="email"
           inputMode="email"
           required
-          className="h-11 rounded-md border border-gris-borde bg-white px-3 text-base text-navy outline-none focus:border-azul focus:ring-2 focus:ring-azul/20"
+          className="campo"
         />
       </label>
 
@@ -31,7 +31,7 @@ export function FormularioLogin({ siguiente }: { siguiente?: string }) {
           type="password"
           autoComplete="current-password"
           required
-          className="h-11 rounded-md border border-gris-borde bg-white px-3 text-base text-navy outline-none focus:border-azul focus:ring-2 focus:ring-azul/20"
+          className="campo"
         />
       </label>
 
@@ -44,7 +44,7 @@ export function FormularioLogin({ siguiente }: { siguiente?: string }) {
       <button
         type="submit"
         disabled={enviando}
-        className="mt-2 h-11 rounded-md bg-azul text-base font-semibold text-white transition hover:bg-navy disabled:cursor-wait disabled:opacity-70"
+        className="boton boton-primario mt-2 h-11 text-base"
       >
         {enviando ? "Entrando…" : "Entrar"}
       </button>

@@ -52,7 +52,7 @@ export function ChatCliente({ conversacionId, sugerencias, iaDisponible }: { con
   }
 
   return (
-    <div className="flex min-h-[60vh] flex-col rounded-lg border border-gris-borde bg-white">
+    <div className="flex min-h-[60vh] flex-col tarjeta">
       <div className="flex-1 space-y-3 overflow-y-auto p-4">
         {mensajes.length === 0 ? (
           <p className="text-sm text-gris-texto">
@@ -124,12 +124,12 @@ export function ChatCliente({ conversacionId, sugerencias, iaDisponible }: { con
             placeholder={iaDisponible ? "Escribe tu pregunta…" : "El chat no está configurado en el servidor"}
             disabled={enviando || !iaDisponible}
             maxLength={1000}
-            className="h-11 flex-1 rounded-md border border-gris-borde bg-white px-3 text-base text-navy outline-none focus:border-azul focus:ring-2 focus:ring-azul/20 disabled:bg-gris-fondo"
+            className="campo flex-1"
           />
           <button
             type="submit"
             disabled={enviando || !iaDisponible || texto.trim().length < 2}
-            className="h-11 rounded-md bg-azul px-4 text-sm font-semibold text-white transition hover:bg-navy disabled:cursor-not-allowed disabled:opacity-60"
+            className="boton boton-primario h-11"
           >
             Enviar
           </button>

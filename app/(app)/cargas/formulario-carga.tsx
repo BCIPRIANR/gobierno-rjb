@@ -11,7 +11,7 @@ export type TipoOpcion = { codigo: string; nombre: string; periodicidad: "mensua
 const estadoInicial: EstadoSubida = { tipo: null, mensaje: null };
 
 const claseCampo =
-  "h-11 w-full rounded-md border border-gris-borde bg-white px-3 text-base text-navy outline-none focus:border-azul focus:ring-2 focus:ring-azul/20";
+  "campo";
 
 export function FormularioCarga({
   empresas,
@@ -135,7 +135,7 @@ export function FormularioCarga({
       <button
         type="submit"
         disabled={enviando || sinEmpresas || Boolean(errorArchivo)}
-        className="h-11 rounded-md bg-azul text-base font-semibold text-white transition hover:bg-navy disabled:cursor-not-allowed disabled:opacity-60"
+        className="boton boton-primario h-11 text-base"
       >
         {enviando ? "Subiendo…" : "Subir archivo"}
       </button>

@@ -57,7 +57,8 @@ export default async function PaginaResumenGrupo({ searchParams }: { searchParam
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4 print:hidden">
         <div>
-          <h2 className="text-2xl font-semibold text-navy">Resumen del Grupo</h2>
+          <p className="rotulo">Informes</p>
+          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-navy sm:text-3xl">Resumen del Grupo</h2>
           <p className="mt-1 text-sm text-gris-texto">
             Una página: las empresas en una tabla con semáforo, el mensaje del mes y las decisiones pendientes.{" "}
             <Link href="/informes" className="font-medium text-azul hover:underline">
@@ -72,7 +73,7 @@ export default async function PaginaResumenGrupo({ searchParams }: { searchParam
       </div>
 
       <article className="informe">
-        <section className="pagina rounded-lg border border-gris-borde bg-white p-6 print:rounded-none print:border-0 print:p-0">
+        <section className="pagina tarjeta p-6 print:rounded-none print:border-0 print:p-0">
           <header className="flex flex-wrap items-start justify-between gap-4 border-b border-gris-borde pb-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gris-texto">Grupo RJB · Informe mensual para la Junta Directiva</p>

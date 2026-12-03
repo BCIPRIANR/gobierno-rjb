@@ -33,7 +33,8 @@ export default async function PaginaChat() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h2 className="text-2xl font-semibold text-navy">Chat con IA</h2>
+        <p className="rotulo">Asistente</p>
+        <h2 className="mt-1 text-2xl font-semibold tracking-tight text-navy sm:text-3xl">Chat con IA</h2>
         <p className="mt-1 text-sm text-gris-texto">Responde solo con los KPI calculados de las empresas que puedes ver. Nunca estima: si falta un dato, dice N/D.</p>
       </div>
 
