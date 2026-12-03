@@ -39,6 +39,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      archivos_analisis: {
+        Row: {
+          carpeta_id: string
+          eliminado_en: string | null
+          hash_sha256: string
+          id: string
+          nombre_archivo: string
+          resumen: NonNullable<Json>
+          ruta_storage: string
+          subido_en: string
+          tamano: number
+        }
+        ComputedFields: never
+        Insert: {
+          carpeta_id: string
+          eliminado_en?: string | null
+          hash_sha256: string
+          id?: string
+          nombre_archivo: string
+          resumen?: NonNullable<Json>
+          ruta_storage: string
+          subido_en?: string
+          tamano: number
+        }
+        Update: {
+          carpeta_id?: string
+          eliminado_en?: string | null
+          hash_sha256?: string
+          id?: string
+          nombre_archivo?: string
+          resumen?: NonNullable<Json>
+          ruta_storage?: string
+          subido_en?: string
+          tamano?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "archivos_analisis_carpeta_id_fkey"
+            columns: ["carpeta_id"]
+            isOneToOne: false
+            referencedRelation: "carpetas_analisis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       auditoria: {
         Row: {
           accion: string
@@ -144,6 +189,39 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tipos_archivo"
             referencedColumns: ["codigo"]
+          },
+        ]
+      }
+      carpetas_analisis: {
+        Row: {
+          creada_en: string
+          eliminada_en: string | null
+          id: string
+          nombre: string
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          creada_en?: string
+          eliminada_en?: string | null
+          id?: string
+          nombre: string
+          usuario_id: string
+        }
+        Update: {
+          creada_en?: string
+          eliminada_en?: string | null
+          id?: string
+          nombre?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "carpetas_analisis_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
           },
         ]
       }
