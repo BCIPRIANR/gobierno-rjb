@@ -1,0 +1,35 @@
+@page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+:root { --navy:#0A2342; --azul:#0B5CAD; --turquesa:#179E8F; --rojo:#C93A3A; --fondo:#F3F5F8; --texto:#5B6573; }
+* { box-sizing: border-box; }
+html { font-family: "Segoe UI", Inter, "IBM Plex Sans", Arial, sans-serif; color:#1b2433; font-size: 10.5pt; line-height: 1.5; font-variant-numeric: tabular-nums; }
+body { margin:0; }
+h1,h2,h3 { color: var(--navy); line-height:1.2; margin: 0; }
+h2 { font-size: 16pt; margin: 22pt 0 8pt; padding-bottom:4pt; border-bottom: 2px solid var(--azul); break-after: avoid; }
+h3 { font-size: 12pt; margin: 14pt 0 4pt; break-after: avoid; }
+p { margin: 0 0 7pt; }
+ul,ol { margin: 0 0 8pt; padding-left: 18pt; }
+li { margin-bottom: 3pt; }
+.portada { height: 255mm; background: var(--navy); color:#fff; padding: 28mm 20mm; margin: -18mm -16mm 0; display:flex; flex-direction:column; justify-content:space-between; break-after: page; }
+.portada .marca { font-size: 11pt; letter-spacing: .18em; opacity:.85; }
+.portada h1 { color:#fff; font-size: 34pt; margin: 10mm 0 6mm; }
+.portada p { font-size: 13pt; color:#cfe0f3; max-width: 130mm; }
+.portada .pie { font-size: 10pt; color:#a9c2de; }
+.sello { display:inline-block; border:1px solid #5e84ad; border-radius: 4pt; padding: 3pt 8pt; margin-right: 6pt; font-size: 9.5pt; color:#dbe8f6; }
+table { width:100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9.5pt; break-inside: avoid; }
+th { background: var(--navy); color:#fff; text-align:left; padding: 5pt 7pt; font-weight:600; }
+td { padding: 5pt 7pt; border-bottom: 1px solid #dde3ea; vertical-align: top; }
+tr:nth-child(even) td { background: #fafbfc; }
+.aviso { background: #eef5fc; border-left: 4px solid var(--azul); padding: 7pt 10pt; margin: 8pt 0; break-inside: avoid; }
+.aviso.alerta { background:#fdf0f0; border-left-color: var(--rojo); }
+.aviso.ok { background:#eaf7f5; border-left-color: var(--turquesa); }
+.aviso b:first-child { color: var(--navy); }
+code, .k { font-family: Consolas, "Courier New", monospace; background: var(--fondo); padding: 0 3pt; border-radius: 3pt; font-size: 9.5pt; }
+.pasos { counter-reset: paso; list-style:none; padding-left:0; }
+.pasos li { counter-increment: paso; position: relative; padding-left: 26pt; margin-bottom: 6pt; break-inside: avoid; }
+.pasos li::before { content: counter(paso); position:absolute; left:0; top:0; width:18pt; height:18pt; border-radius:50%; background: var(--azul); color:#fff; font-weight:700; text-align:center; line-height:18pt; font-size: 9.5pt; }
+.sem { display:inline-block; width:9pt; height:9pt; border-radius:50%; margin-right:4pt; vertical-align: -1pt; }
+.v{background:#2e9e5b}.a{background:#e0a800}.r{background:var(--rojo)}.g{background:#9aa5b1}
+.indice { columns: 2; column-gap: 14mm; font-size: 10.5pt; }
+.indice li { margin-bottom: 4pt; }
+.pagina { break-before: page; }
+.chico { font-size: 9pt; color: var(--texto); }

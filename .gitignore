@@ -46,3 +46,6 @@ next-env.d.ts
 tests/fixtures/*
 !tests/fixtures/anonimizados/
 supabase/.temp/
+
+# Credenciales y entregables con claves (nunca versionar)
+entrega/

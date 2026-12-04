@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Manual de usuario — Gobierno Corporativo RJB</title><link rel="stylesheet" href="estilo.css"></head>
+<body>
+
+<section class="portada">
+  <div class="marca">GRUPO RJB</div>
+  <div>
+    <h1>Gobierno Corporativo<br>Manual de usuario</h1>
+    <p>Cómo subir los archivos mensuales, leer los tableros, preparar el informe de Junta y usar el asistente de inteligencia artificial.</p>
+    <p style="margin-top:10mm"><span class="sello">Real · Calculado · Meta · N/D</span><span class="sello">Sin cifras inventadas</span></p>
+  </div>
+  <div class="pie">Versión diciembre de 2026 · Dirección de la plataforma: https://gobierno-rjb.vercel.app</div>
+</section>
+
+<h2 style="margin-top:0">Contenido</h2>
+<ol class="indice">
+  <li>Qué es la plataforma</li><li>Cómo entrar</li><li>Roles: qué ve y qué puede hacer cada uno</li>
+  <li>Contador: subir el archivo del mes</li><li>Estructura de los archivos</li><li>Gerente y analista: tablero e informe de Junta</li>
+  <li>Founder: tableros, informes y chat</li><li>El semáforo y el estado de cada dato</li><li>Asistente de IA y carpetas de análisis</li>
+  <li>Administración (solo administrador)</li><li>Calendario mensual</li><li>Problemas frecuentes</li><li>Seguridad: buenas prácticas</li>
+</ol>
+
+<h2>1. Qué es la plataforma</h2>
+<p>Es el lugar donde las seis empresas del Grupo RJB (AMECOL, Ambulancias del Llano, Clínica Emperatriz, Multisalud IPS, Sikuani y Travel del Llano) suben sus archivos de cada mes. El sistema revisa cada archivo, guarda los datos, calcula los indicadores y los muestra en tableros en línea. Con los mismos datos arma el <b>informe mensual para la Junta Directiva</b>: 2 páginas por empresa y 1 de resumen del Grupo.</p>
+<div class="aviso ok"><b>Regla de oro.</b> El sistema nunca inventa un número. Si falta un dato, el indicador dice <b>N/D</b> y explica qué falta. Un dato faltante nunca se convierte en cero.</div>
+<p>Cada cifra se puede rastrear: tablero → indicador → valor del archivo (hoja, fila y columna) → archivo original guardado con su huella digital. No hay aprobación manual de las cargas: el archivo pasa si cumple las reglas automáticas y, si no, se rechaza diciendo qué corregir.</p>
+
+<h2>2. Cómo entrar</h2>
+<ol class="pasos">
+  <li>Abre <b>https://gobierno-rjb.vercel.app</b> en el navegador (computador o celular).</li>
+  <li>Escribe el <b>correo</b> y la <b>contraseña</b> que te entregó el administrador y pulsa <b>Entrar</b>.</li>
+  <li>Verás el menú superior según tu rol.</li>
+</ol>
+<div class="aviso alerta"><b>Contraseñas.</b> Son personales. No las compartas ni las envíes por el mismo medio que el correo de acceso. Por ahora la contraseña no se cambia desde la pantalla: si la olvidas o crees que otra persona la conoce, pide al administrador que genere una nueva en <i>Administración → Usuarios</i>.</div>
+<p class="chico">El «correo» de acceso puede ser una dirección de usuario asignada por el administrador; funciona igual que un correo para iniciar sesión.</p>
+
+<h2>3. Roles: qué ve y qué puede hacer cada uno</h2>
+<table>
+  <tr><th>Rol</th><th>Menú</th><th>Ve</th><th>Puede</th></tr>
+  <tr><td><b>Contador</b></td><td>Inicio · Cargas</td><td>Solo sus empresas</td><td>Subir archivos de sus empresas y ver el estado de sus cargas.</td></tr>
+  <tr><td><b>Gerente</b></td><td>Inicio · Gestión · Informes · Chat</td><td>Solo sus empresas</td><td>Ver tableros, generar el borrador del informe de Junta, escribir sus comentarios y aprobarlo, usar el chat.</td></tr>
+  <tr><td><b>Founder</b></td><td>Inicio · Gestión · Informes · Chat</td><td>Todas las empresas</td><td>Ver tableros, informes y chat; recibir avisos.</td></tr>
+  <tr><td><b>Administrador</b></td><td>Todo, más Cargas y Administración</td><td>Todas las empresas</td><td>Todo lo anterior, gestionar usuarios, metas y definiciones de indicadores.</td></tr>
+</table>
+<p>El <b>analista financiero</b> tiene usuario de gerente con las seis empresas: ve todo, pero no sube archivos ni cambia configuración. Las metas y los indicadores que define el analista los carga el administrador en <i>Administración</i>, o se le cambia el rol a administrador si el Founder lo decide.</p>
+
+<h2 class="pagina">4. Contador: subir el archivo del mes</h2>
+<p>El archivo viaja directo a un almacenamiento privado y cifrado; la revisión tarda menos de un minuto.</p>
+<ol class="pasos">
+  <li>Entra al menú <b>Cargas</b>.</li>
+  <li><b>Empresa:</b> elige la empresa. Si solo tienes una, ya viene elegida. No hace falta una columna «Empresa» dentro del archivo.</li>
+  <li><b>Tipo de archivo:</b> elige el tipo (informe mensual INFORMES MULTI o pagos por proveedor). Los tipos que aún no tienen revisión automática aparecen deshabilitados.</li>
+  <li><b>Periodo:</b> el mes al que corresponden los datos (el último mes con cifras del archivo).</li>
+  <li><b>Carácter:</b> <b>Preliminar</b> si aún falta cerrar el mes, <b>Definitivo</b> si la información está cerrada. El Founder ve esta etiqueta junto al dato.</li>
+  <li><b>Archivo:</b> adjunta el <code>.xlsx</code> (máximo 20 MB) y pulsa <b>Subir archivo</b>.</li>
+  <li>Espera el resultado en pantalla. Queda también en el historial de cargas.</li>
+</ol>
+<h3>Qué significa el resultado</h3>
+<table>
+  <tr><th>Estado</th><th>Qué pasó y qué hacer</th></tr>
+  <tr><td><b>Aceptada</b></td><td>El archivo pasó todas las revisiones. Los datos se guardaron y los indicadores se calcularon. No hay que hacer nada más.</td></tr>
+  <tr><td><b>Rechazada</b></td><td>No pasó una revisión. El mensaje dice el motivo exacto y cómo corregirlo. Corrige el archivo y vuelve a subirlo.</td></tr>
+  <tr><td><b>Procesando</b></td><td>Se está revisando. Si pasan más de 15 minutos aparece el botón <b>Reintentar revisión</b>; además el sistema reprocesa estas cargas cada día.</td></tr>
+</table>
+<div class="aviso"><b>Versiones.</b> Si subes de nuevo el mismo mes, se crea una versión nueva y la anterior deja de ser la vigente. Nada se borra: queda el historial completo.</div>
+<h3>Motivos de rechazo más comunes</h3>
+<ul>
+  <li>Faltan hojas o títulos de sección (INGRESOS, COSTOS Y GASTOS, RECAUDO, PAGOS) o la fila <b>TOTAL RECAUDO</b>.</li>
+  <li>Hay texto donde debería haber un número (por ejemplo «N/A» o «-» en una celda de valor). Deja la celda vacía: vacío significa «sin dato».</li>
+  <li>Filas repetidas con el mismo concepto y los mismos valores.</li>
+  <li>El <b>TOTAL RECAUDO</b> no coincide con la suma de las tablas de recaudo.</li>
+  <li>El último mes con datos no coincide con el periodo elegido al subir.</li>
+</ul>
+
+<h2>5. Estructura de los archivos</h2>
+<p>El paquete incluye una plantilla vacía de cada archivo. <b>Empieza siempre desde la plantilla</b>: ya trae los nombres de hojas y títulos que el sistema reconoce. Se pueden agregar filas o columnas nuevas; el sistema detecta secciones por su título y los meses por su encabezado, no por posición.</p>
+<table>
+  <tr><th>Archivo</th><th>Plantilla</th><th>Cuándo</th></tr>
+  <tr><td>Informe mensual (INFORMES MULTI)</td><td><code>INFORME_MENSUAL - INFORMES MULTI - plantilla.xlsx</code></td><td>Cada mes, obligatorio. Día 5 hábil.</td></tr>
+  <tr><td>Pagos por proveedor</td><td><code>PAGOS_PROVEEDOR - PROVEEDORES - plantilla.xlsx</code></td><td>Cada mes, opcional.</td></tr>
+  <tr><td>Cartera por edades y liquidez mínima</td><td><code>PROPUESTA - cartera por edades y liquidez minima.xlsx</code></td><td>Propuesta de formato: se confirma con el analista antes de leerse.</td></tr>
+</table>
+<h3>5.1 Informe mensual: tres hojas</h3>
+<p>Nombres exactos: <b>TD</b>, <b>cartera</b> y <b>TD ING RET</b>.</p>
+<ul>
+  <li><b>TD</b>: cuatro bloques con su título en la columna A y en mayúsculas: <b>INGRESOS</b>, <b>COSTOS Y GASTOS</b>, <b>RECAUDO</b> y <b>PAGOS</b>. Cada bloque es una tabla con una etiqueta por fila, los meses en columnas (ene, feb, … dic) y una fila <b>Total general</b>. RECAUDO lleva dos tablas (por entidad y por medio de pago) y debajo una fila <b>TOTAL RECAUDO</b> con la suma de ambas por mes.</li>
+  <li><b>cartera</b>: encabezado <code>NIT | ENTIDAD | ENERO … DICIEMBRE</code>, una fila por entidad con el saldo al cierre de cada mes y una fila final <b>Total general</b>. El NIT va solo con dígitos, sin puntos ni dígito de verificación; con él se cruzan las EPS entre empresas.</li>
+  <li><b>TD ING RET</b>: ingresos y retiros de personal por cargo y por mes.</li>
+</ul>
+<div class="aviso alerta"><b>No escribas ceros para rellenar.</b> Una celda vacía significa «sin dato». Un cero significa «el valor real fue cero».</div>
+<h3>5.2 Pagos por proveedor: una hoja</h3>
+<p>Hoja <b>PROVEEDORES</b> con el encabezado en la fila 3: <code>NIT | PROVEEDORES | CARTERA | CONCEPTO</code> y una columna por mes con <b>fechas</b> (primer día del mes), no texto. La fila 2 lleva la fecha de corte. Debe haber al menos 6 meses anteriores al mes de corte: el sistema compara el mes contra el promedio de los 6 anteriores y avisa si un proveedor se desvía más de ±20 % (<i>Superior</i> o <i>Inferior</i>). Las filas sin NIT (arriendo, nómina) se aceptan como categorías. La fila <b>TOTAL</b> marca el final.</p>
+<h3>5.3 Propuesta: cartera por edades y liquidez mínima</h3>
+<p>Son dos datos que el informe de Junta necesita y que hoy el archivo mensual no trae. Hasta que el formato se confirme, salen como <b>N/D</b>.</p>
+<ul>
+  <li><b>Cartera por edades:</b> <code>NIT | ENTIDAD | SIN VENCER | 1-29 | 30-60 | 61-90 | 91-180 | 181-360 | MAYOR DE 360 | TOTAL</code>.</li>
+  <li><b>Liquidez mínima requerida:</b> los costos y gastos que se pagan sí o sí cada mes (nómina y seguridad social, arriendos, servicios, proveedores críticos, impuestos, obligaciones financieras).</li>
+</ul>
+
+<h2 class="pagina">6. Gerente y analista: tablero e informe de Junta</h2>
+<h3>Inicio</h3>
+<p>Muestra el semáforo de cargas (qué empresas ya cargaron el mes y cuáles faltan) y un resumen. Úsalo para saber si los datos del mes están completos antes de mirar los tableros.</p>
+<h3>Gestión</h3>
+<p>El tablero mensual de cada empresa: tarjetas de indicadores con valor, variación frente al mes anterior, acumulado del año, promedio mensual y meta (si existe). Si no hay base histórica no se muestra comparación interanual. En <b>Gestión</b> también aparece la alerta de proveedores (desviación ±20 %).</p>
+<h3>Informes: el informe de Junta</h3>
+<ol class="pasos">
+  <li>Entra a <b>Informes</b>, elige la empresa y el mes.</li>
+  <li>Pulsa <b>Generar borrador</b> (o <b>Regenerar borrador</b>). El sistema arma el informe con los datos del tablero; la IA redacta el resumen y las alertas usando solo indicadores ya calculados.</li>
+  <li>Revisa las secciones automáticas: resumen del mes, tablero de indicadores con semáforo, caja (recaudo frente a liquidez mínima requerida), cartera con los 5 mayores deudores y alertas del mes.</li>
+  <li>Escribe los <b>bloques del gerente</b> (lo que los números no explican): causas y acciones por alerta, hechos relevantes (máximo 5), decisiones que se piden a la Junta y estado de los compromisos anteriores. Pulsa <b>Guardar bloques</b>.</li>
+  <li>Pulsa <b>Aprobar informe</b> cuando esté listo. Los informes que se envían sin comentarios salen marcados «pendiente de comentario».</li>
+  <li><b>Imprimir / PDF</b> deja el informe listo para guardar o imprimir (2 páginas por empresa).</li>
+</ol>
+<div class="aviso"><b>Quién aprueba qué.</b> El gerente completa y aprueba el informe de su empresa. La aprobación de cargas no existe: los archivos los valida el sistema.</div>
+
+<h2>7. Founder: tableros, informes y chat</h2>
+<p>El Founder ve todas las empresas con las mismas pantallas: <b>Inicio</b> (estado de cargas), <b>Gestión</b> (tableros), <b>Informes</b> (borrador y aprobados) y <b>Chat</b>. En cada dato ve si la carga es <b>preliminar</b> o <b>definitiva</b> y si es real, calculado, meta o N/D. Las pantallas funcionan en el celular.</p>
+
+<h2>8. El semáforo y el estado de cada dato</h2>
+<h3>Estado del dato (siempre visible)</h3>
+<table>
+  <tr><th>Estado</th><th>Significa</th></tr>
+  <tr><td><b>Real</b></td><td>Viene tal cual del archivo cargado.</td></tr>
+  <tr><td><b>Calculado</b></td><td>Resulta de una fórmula aplicada a datos reales.</td></tr>
+  <tr><td><b>Meta</b></td><td>Objetivo definido por el analista.</td></tr>
+  <tr><td><b>N/D</b></td><td>No disponible: falta un dato. La tarjeta explica cuál.</td></tr>
+</table>
+<p>Los datos de la <b>Empresa Demo</b> llevan siempre la etiqueta «DATOS DE DEMOSTRACIÓN».</p>
+<h3>Semáforo contra la meta</h3>
+<table>
+  <tr><th>Color</th><th>«Más es mejor»</th><th>«Menos es mejor»</th></tr>
+  <tr><td><span class="sem v"></span>Verde</td><td>Igual o mayor que la meta</td><td>Igual o menor que la meta</td></tr>
+  <tr><td><span class="sem a"></span>Amarillo</td><td>Entre 90 % y 99,9 % de la meta</td><td>Hasta 10 % por encima de la meta</td></tr>
+  <tr><td><span class="sem r"></span>Rojo</td><td>Menos de 90 % de la meta</td><td>Más de 10 % por encima de la meta</td></tr>
+  <tr><td><span class="sem g"></span>Gris</td><td colspan="2">La meta no está cargada: «Sin meta definida».</td></tr>
+</table>
+<p>Excepciones: el flujo neto de caja y el excedente son rojos siempre que sean negativos; los días de proveedores se evalúan como rango (±10 % de la meta); los indicadores neutros no llevan semáforo.</p>
+<div class="aviso"><b>Nombres contables.</b> El informe mensual no trae utilidad operacional ni EBITDA. Por eso se llama <i>Excedente entre ingresos y costos/gastos</i> a ingresos menos costos y gastos, y <i>Flujo neto de caja operativo</i> a recaudo menos pagos. EBITDA, utilidad operacional y neta solo aparecen cuando vienen en los estados financieros anuales.</div>
+
+<h2 class="pagina">9. Asistente de IA y carpetas de análisis</h2>
+<p>El <b>Chat</b> responde preguntas sobre los indicadores calculados, con sugerencias de preguntas y cruces entre empresas (proveedores y EPS compartidos). El asistente solo narra lo calculado: si no hay dato, responde <b>N/D</b>. Solo ve las empresas que tu usuario puede ver. Hay un límite de 30 preguntas por hora.</p>
+<h3>Mis carpetas de análisis</h3>
+<p>En el panel lateral del chat puedes subir tus propios Excel y pedirle a la IA que los lea, los analice y te recomiende.</p>
+<table>
+  <tr><th>Límite</th><th>Valor</th></tr>
+  <tr><td>Carpetas por usuario</td><td>3</td></tr>
+  <tr><td>Archivos por carpeta</td><td>10</td></tr>
+  <tr><td>Formato y tamaño</td><td>Solo <code>.xlsx</code>, máximo 20 MB</td></tr>
+  <tr><td>Lectura por la IA</td><td>Hasta 200 filas por consulta</td></tr>
+</table>
+<ol class="pasos">
+  <li>Crea una carpeta con un nombre y súbele un <code>.xlsx</code>.</li>
+  <li>Selecciona el archivo: el chat propone preguntas con el nombre del archivo.</li>
+  <li>Pregunta, por ejemplo: «¿Qué contiene el archivo?» o «¿Qué recomiendas?».</li>
+</ol>
+<div class="aviso alerta"><b>Importante.</b> Toda respuesta basada en tus archivos empieza con «Análisis sobre archivo subido por ti (no validado por el sistema)». Esos archivos son privados (ni el administrador los ve), <b>nunca</b> entran a los tableros, indicadores ni informes, y no sirven para responder sobre los tableros oficiales. Eliminar una carpeta o un archivo lo retira de tu vista.</div>
+
+<h2>10. Administración (solo administrador)</h2>
+<ul>
+  <li><b>Usuarios:</b> crear usuarios (nombre, correo, rol y empresas), editar rol y empresas, activar o desactivar, y generar una contraseña nueva. La contraseña inicial se muestra una sola vez al crearla o restablecerla: anótala y entrégala por un canal seguro.</li>
+  <li><b>Metas:</b> por empresa, indicador y mes. Los montos se escriben en millones de pesos y los porcentajes como porcentaje. Sin meta, el indicador queda «Sin meta definida» y sin semáforo; el sistema nunca inventa una meta.</li>
+  <li><b>Indicadores (KPI):</b> definición, fórmula en texto, sentido (más es mejor, menos es mejor, neutro) y umbrales.</li>
+  <li><b>Fallos del sistema:</b> en <b>Inicio</b> el administrador ve los fallos registrados (por ejemplo, un aviso que no se pudo enviar).</li>
+</ul>
+<p>Cada cambio de usuarios, metas y definiciones queda en una bitácora de auditoría que no se puede modificar ni borrar.</p>
+
+<h2>11. Calendario mensual</h2>
+<table>
+  <tr><th>Día hábil tras el cierre</th><th>Qué pasa</th><th>Quién</th></tr>
+  <tr><td>Día 5</td><td>Se suben los archivos del mes</td><td>Contador</td></tr>
+  <tr><td>Día 6</td><td>El sistema calcula los indicadores y la IA genera el borrador del informe</td><td>Sistema</td></tr>
+  <tr><td>Día 8</td><td>El gerente completa sus bloques y aprueba el informe</td><td>Gerente</td></tr>
+  <tr><td>Día 9</td><td>Revisión financiera</td><td>Analista</td></tr>
+  <tr><td>3 días antes de la Junta</td><td>Envío del informe</td><td>Founder / administrador</td></tr>
+</table>
+
+<h2>12. Problemas frecuentes</h2>
+<table>
+  <tr><th>Qué ves</th><th>Qué hacer</th></tr>
+  <tr><td>«Correo o contraseña incorrectos»</td><td>Revisa que no haya espacios al copiar la contraseña y que las mayúsculas coincidan. Si sigue, pide una contraseña nueva al administrador.</td></tr>
+  <tr><td>No veo la empresa o el menú que necesito</td><td>Tu usuario no tiene esa empresa o ese rol. Pide al administrador que lo ajuste.</td></tr>
+  <tr><td>La carga quedó «Rechazada»</td><td>Lee el motivo, corrige el archivo desde la plantilla y súbelo de nuevo.</td></tr>
+  <tr><td>La carga lleva más de 15 minutos «Procesando»</td><td>Pulsa <b>Reintentar revisión</b>. Si no cambia, avisa al administrador.</td></tr>
+  <tr><td>Un indicador dice N/D</td><td>Es normal cuando falta un dato. Lee el motivo en la tarjeta; casi siempre falta un archivo o una sección.</td></tr>
+  <tr><td>El indicador no tiene semáforo</td><td>Falta la meta. Pide al administrador que la cargue en <i>Administración → Metas</i>.</td></tr>
+  <tr><td>El chat dice que no pudo responder</td><td>Intenta de nuevo en unos minutos. Si persiste, avisa al administrador: puede ser un problema de la clave del servicio de IA.</td></tr>
+</table>
+
+<h2>13. Seguridad: buenas prácticas</h2>
+<ul>
+  <li>No compartas tu usuario ni tu contraseña. Cada acción queda registrada a nombre del usuario.</li>
+  <li>No envíes la contraseña por el mismo medio que el correo de acceso.</li>
+  <li>Cierra sesión en computadores compartidos.</li>
+  <li>Sube solo archivos <code>.xlsx</code> de tu empresa. Los archivos se guardan en un almacenamiento privado y cada uno se registra con una huella digital (SHA-256).</li>
+  <li>Cada usuario ve solo las empresas que tiene asignadas. Los archivos de las carpetas de análisis son privados de cada usuario.</li>
+  <li>Si perdiste el celular o sospechas que alguien usó tu cuenta, avisa de inmediato para cambiar la contraseña.</li>
+</ul>
+<p class="chico" style="margin-top:14pt">Soporte: escribe a Brian Ciprian (desarrollo) con el nombre del archivo, la empresa y el mes. Los mensajes de rechazo siempre dicen qué pasó y cómo corregirlo.</p>
+
+</body></html>

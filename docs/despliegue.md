@@ -90,7 +90,7 @@ y crear otra.
      Si además va a cargar metas y definiciones de KPI, rol **admin**.
    - Contador de cada empresa: rol **contador** con su empresa (solo sube archivos).
 3. El sistema genera una contraseña inicial de un solo uso: enviarla por un canal distinto al correo
-   de acceso. El usuario la cambia al entrar.
+   de acceso. La app aún no tiene pantalla para cambiarla: si se pierde o se filtra, el administrador genera otra desde la misma pantalla.
 4. Enviar junto con el acceso el paquete `docs/paquete-analista/` (instructivo y plantillas).
 
 ## 6. Después del primer despliegue
